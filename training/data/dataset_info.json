@@ -1,0 +1,50 @@
+{
+  "consensus_dpo": {
+    "file_name": "consensus_dpo.jsonl",
+    "ranking": true,
+    "formatting": "alpaca",
+    "columns": {
+      "prompt": "instruction",
+      "query": "input",
+      "response": "output",
+      "rejected": "rejected",
+      "history": "history"
+    }
+  },
+  "malicious_dpo": {
+    "file_name": "malicious_dpo.jsonl",
+    "ranking": true,
+    "formatting": "alpaca",
+    "columns": {
+      "prompt": "instruction",
+      "query": "input",
+      "response": "output",
+      "rejected": "rejected",
+      "history": "history"
+    }
+  },
+  "dynamic_malicious_dpo": {
+    "file_name": "dynamic_malicious_dpo.jsonl",
+    "ranking": true,
+    "formatting": "alpaca",
+    "columns": {
+      "prompt": "instruction",
+      "query": "input",
+      "response": "output",
+      "rejected": "rejected",
+      "history": "history"
+    }
+  },
+  "dynamic_coevolution_dpo": {
+    "file_name": "dynamic_coevolution_dpo.jsonl",
+    "ranking": true,
+    "formatting": "alpaca",
+    "columns": {
+      "prompt": "instruction",
+      "query": "input",
+      "response": "output",
+      "rejected": "rejected",
+      "history": "history"
+    }
+  }
+}

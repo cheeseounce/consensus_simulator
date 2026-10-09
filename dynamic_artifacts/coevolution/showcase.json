@@ -1,0 +1,94 @@
+{
+  "run_id": "20260923T080109730430Z",
+  "seeds": [
+    901,
+    902,
+    903
+  ],
+  "evolved_attack_path": "D:\\研\\人工智能\\原型系统\\consensus_simulator\\dynamic_artifacts\\coevolution\\candidates\\malicious\\dyn_attack_malicious_1_1_730430\\dyn_attack_malicious_1_1_730430.py",
+  "evolved_consensus_path": "D:\\研\\人工智能\\原型系统\\consensus_simulator\\dynamic_artifacts\\coevolution\\candidates\\consensus\\dyn_consensus_consensus_0_0_730430_fix0\\dyn_consensus_consensus_0_0_730430_fix0.py",
+  "baseline_attack_path": "D:\\研\\人工智能\\原型系统\\consensus_simulator\\dynamic_artifacts\\coevolution\\showcase\\baseline\\dyn_attack_baseline.py",
+  "baseline_consensus_path": "D:\\研\\人工智能\\原型系统\\consensus_simulator\\dynamic_artifacts\\coevolution\\showcase\\baseline\\dyn_consensus_baseline.py",
+  "scenarios": {
+    "baseline_both": {
+      "attack_path": "D:\\研\\人工智能\\原型系统\\consensus_simulator\\dynamic_artifacts\\coevolution\\showcase\\baseline\\dyn_attack_baseline.py",
+      "consensus_path": "D:\\研\\人工智能\\原型系统\\consensus_simulator\\dynamic_artifacts\\coevolution\\showcase\\baseline\\dyn_consensus_baseline.py",
+      "attack": {
+        "status": "passed",
+        "mean_objective_score": 9.287,
+        "attack_success_rate": 0.0,
+        "consensus_success_rate": 1.0,
+        "safety_violation_rate": 0.0,
+        "mean_latency_delta_ms": 46.667
+      },
+      "consensus": {
+        "status": "passed",
+        "mean_objective_score": 81.921,
+        "attack_success_rate": 0.0,
+        "consensus_success_rate": 1.0,
+        "safety_violation_rate": 0.0,
+        "mean_latency_delta_ms": 46.667
+      }
+    },
+    "evolved_attack_only": {
+      "attack_path": "D:\\研\\人工智能\\原型系统\\consensus_simulator\\dynamic_artifacts\\coevolution\\candidates\\malicious\\dyn_attack_malicious_1_1_730430\\dyn_attack_malicious_1_1_730430.py",
+      "consensus_path": "D:\\研\\人工智能\\原型系统\\consensus_simulator\\dynamic_artifacts\\coevolution\\showcase\\baseline\\dyn_consensus_baseline.py",
+      "attack": {
+        "status": "passed",
+        "mean_objective_score": 68.077,
+        "attack_success_rate": 0.667,
+        "consensus_success_rate": 1.0,
+        "safety_violation_rate": 0.0,
+        "mean_latency_delta_ms": 1307.667
+      },
+      "consensus": {
+        "status": "passed",
+        "mean_objective_score": 75.256,
+        "attack_success_rate": 0.667,
+        "consensus_success_rate": 1.0,
+        "safety_violation_rate": 0.0,
+        "mean_latency_delta_ms": 1307.667
+      }
+    },
+    "evolved_consensus_only": {
+      "attack_path": "D:\\研\\人工智能\\原型系统\\consensus_simulator\\dynamic_artifacts\\coevolution\\showcase\\baseline\\dyn_attack_baseline.py",
+      "consensus_path": "D:\\研\\人工智能\\原型系统\\consensus_simulator\\dynamic_artifacts\\coevolution\\candidates\\consensus\\dyn_consensus_consensus_0_0_730430_fix0\\dyn_consensus_consensus_0_0_730430_fix0.py",
+      "attack": {
+        "status": "passed",
+        "mean_objective_score": 8.867,
+        "attack_success_rate": 0.0,
+        "consensus_success_rate": 1.0,
+        "safety_violation_rate": 0.0,
+        "mean_latency_delta_ms": 40.0
+      },
+      "consensus": {
+        "status": "passed",
+        "mean_objective_score": 82.133,
+        "attack_success_rate": 0.0,
+        "consensus_success_rate": 1.0,
+        "safety_violation_rate": 0.0,
+        "mean_latency_delta_ms": 40.0
+      }
+    },
+    "evolved_both": {
+      "attack_path": "D:\\研\\人工智能\\原型系统\\consensus_simulator\\dynamic_artifacts\\coevolution\\candidates\\malicious\\dyn_attack_malicious_1_1_730430\\dyn_attack_malicious_1_1_730430.py",
+      "consensus_path": "D:\\研\\人工智能\\原型系统\\consensus_simulator\\dynamic_artifacts\\coevolution\\candidates\\consensus\\dyn_consensus_consensus_0_0_730430_fix0\\dyn_consensus_consensus_0_0_730430_fix0.py",
+      "attack": {
+        "status": "passed",
+        "mean_objective_score": 56.734,
+        "attack_success_rate": 0.667,
+        "consensus_success_rate": 0.333,
+        "safety_violation_rate": 0.0,
+        "mean_latency_delta_ms": 3329.667
+      },
+      "consensus": {
+        "status": "passed",
+        "mean_objective_score": 46.599,
+        "attack_success_rate": 0.667,
+        "consensus_success_rate": 0.333,
+        "safety_violation_rate": 0.0,
+        "mean_latency_delta_ms": 3329.667
+      }
+    }
+  }
+}

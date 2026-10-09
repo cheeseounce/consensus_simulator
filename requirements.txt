@@ -1,0 +1,2 @@
+# The simulator and dashboard otherwise use only Python's standard library.
+requests>=2.31,<3

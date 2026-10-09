@@ -1,0 +1,25 @@
+{
+  "consensus": {
+    "top_50": [
+      "paxos_basic",
+      "pbft_basic"
+    ],
+    "bottom_50": [
+      "raft_basic"
+    ],
+    "scores": {
+      "paxos_basic": 89.346,
+      "pbft_basic": 83.957,
+      "raft_basic": 79.552
+    }
+  },
+  "malicious": {
+    "top_50": [
+      "dos_attack"
+    ],
+    "bottom_50": [],
+    "scores": {
+      "dos_attack": 46.722
+    }
+  }
+}

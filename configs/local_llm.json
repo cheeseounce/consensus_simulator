@@ -1,0 +1,12 @@
+{
+  "backend": "llamafactory",
+  "model_name_or_path": "C:/Users/Administrator/.cache/modelscope/hub/models/Qwen/Qwen2___5-Coder-7B-Instruct",
+  "template": "qwen",
+  "quantization_bit": 4,
+  "infer_dtype": "float16",
+  "max_new_tokens": 1024,
+  "max_prompt_tokens": 6144,
+  "seed": 42,
+  "json_retries": 1,
+  "adapter_name_or_path": null
+}

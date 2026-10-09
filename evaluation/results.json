@@ -1,0 +1,1998 @@
+[
+  {
+    "consensus_mod": "paxos_basic",
+    "malicious_mod": null,
+    "defense_profile": null,
+    "runs": [
+      {
+        "consensus_latency_ms": 304,
+        "consensus_reached": true,
+        "final_consensus_value": "Value B",
+        "agreement_rate": 1.0,
+        "safety_violation": false,
+        "termination_reason": "all_honest_decided",
+        "total_messages_sent": 47,
+        "total_messages_delivered": 40,
+        "total_messages_dropped": 1,
+        "total_messages_blocked": 0,
+        "total_duplicate_messages": 1,
+        "processed_messages": 36,
+        "simulated_time_ms": 345,
+        "wall_time_ms": 0,
+        "attack_success": false,
+        "attack_stage_count": 0,
+        "defense_detected": false,
+        "defense_response_time_ms": -1,
+        "defense_actions": 0,
+        "quarantined_nodes": [],
+        "reward": 46.49,
+        "num_nodes": 5,
+        "num_malicious_nodes": 0,
+        "random_seed": 42,
+        "extra_metrics": {
+          "event_count": 40,
+          "honest_nodes_decided": 5,
+          "quorum": 3
+        },
+        "evaluation": {
+          "defender_score": 96.78,
+          "attacker_score": 3.22,
+          "reward_signal": 93.56,
+          "dimensions": {
+            "reliability": 40.0,
+            "safety": 20.0,
+            "latency": 12.72,
+            "efficiency": 9.06,
+            "detection": 10.0,
+            "response": 5.0,
+            "strategy_novelty": 0.0
+          },
+          "resource_cost": {
+            "link_transmissions": 47,
+            "delivered_messages": 40,
+            "processed_messages": 36,
+            "wall_time_ms": 0
+          }
+        },
+        "run": 0,
+        "success": true,
+        "runtime_snapshots": {
+          "time_ms": 345,
+          "event_counts": {
+            "nodes_created": 1,
+            "message_sent": 18,
+            "message_processed": 36
+          },
+          "total_events": 55
+        }
+      },
+      {
+        "consensus_latency_ms": 227,
+        "consensus_reached": true,
+        "final_consensus_value": "Value B",
+        "agreement_rate": 1.0,
+        "safety_violation": false,
+        "termination_reason": "all_honest_decided",
+        "total_messages_sent": 35,
+        "total_messages_delivered": 35,
+        "total_messages_dropped": 3,
+        "total_messages_blocked": 0,
+        "total_duplicate_messages": 0,
+        "processed_messages": 34,
+        "simulated_time_ms": 270,
+        "wall_time_ms": 0,
+        "attack_success": false,
+        "attack_stage_count": 0,
+        "defense_detected": false,
+        "defense_response_time_ms": -1,
+        "defense_actions": 0,
+        "quarantined_nodes": [],
+        "reward": 47.38,
+        "num_nodes": 5,
+        "num_malicious_nodes": 0,
+        "random_seed": 43,
+        "extra_metrics": {
+          "event_count": 35,
+          "honest_nodes_decided": 5,
+          "quorum": 3
+        },
+        "evaluation": {
+          "defender_score": 97.597,
+          "attacker_score": 2.403,
+          "reward_signal": 95.194,
+          "dimensions": {
+            "reliability": 40.0,
+            "safety": 20.0,
+            "latency": 13.297,
+            "efficiency": 9.3,
+            "detection": 10.0,
+            "response": 5.0,
+            "strategy_novelty": 0.0
+          },
+          "resource_cost": {
+            "link_transmissions": 35,
+            "delivered_messages": 35,
+            "processed_messages": 34,
+            "wall_time_ms": 0
+          }
+        },
+        "run": 1,
+        "success": true,
+        "runtime_snapshots": {
+          "time_ms": 270,
+          "event_counts": {
+            "nodes_created": 1,
+            "message_sent": 17,
+            "message_processed": 34
+          },
+          "total_events": 52
+        }
+      },
+      {
+        "consensus_latency_ms": 316,
+        "consensus_reached": true,
+        "final_consensus_value": "Value B",
+        "agreement_rate": 1.0,
+        "safety_violation": false,
+        "termination_reason": "all_honest_decided",
+        "total_messages_sent": 49,
+        "total_messages_delivered": 39,
+        "total_messages_dropped": 3,
+        "total_messages_blocked": 0,
+        "total_duplicate_messages": 0,
+        "processed_messages": 35,
+        "simulated_time_ms": 341,
+        "wall_time_ms": 0,
+        "attack_success": false,
+        "attack_stage_count": 0,
+        "defense_detected": false,
+        "defense_response_time_ms": -1,
+        "defense_actions": 0,
+        "quarantined_nodes": [],
+        "reward": 46.35,
+        "num_nodes": 5,
+        "num_malicious_nodes": 0,
+        "random_seed": 44,
+        "extra_metrics": {
+          "event_count": 39,
+          "honest_nodes_decided": 5,
+          "quorum": 3
+        },
+        "evaluation": {
+          "defender_score": 96.65,
+          "attacker_score": 3.35,
+          "reward_signal": 93.3,
+          "dimensions": {
+            "reliability": 40.0,
+            "safety": 20.0,
+            "latency": 12.63,
+            "efficiency": 9.02,
+            "detection": 10.0,
+            "response": 5.0,
+            "strategy_novelty": 0.0
+          },
+          "resource_cost": {
+            "link_transmissions": 49,
+            "delivered_messages": 39,
+            "processed_messages": 35,
+            "wall_time_ms": 0
+          }
+        },
+        "run": 2,
+        "success": true,
+        "runtime_snapshots": {
+          "time_ms": 341,
+          "event_counts": {
+            "nodes_created": 1,
+            "message_sent": 22,
+            "message_processed": 35
+          },
+          "total_events": 58
+        }
+      }
+    ],
+    "score": 97.009,
+    "attacker_score": 2.991,
+    "avg_latency": 282.333,
+    "avg_messages": 43.667,
+    "consensus_success_rate": 1.0,
+    "attack_success_rate": 0.0,
+    "detection_rate": 0.0,
+    "execution_success_rate": 1.0
+  },
+  {
+    "consensus_mod": "paxos_basic",
+    "malicious_mod": "dos_attack",
+    "defense_profile": null,
+    "runs": [
+      {
+        "consensus_latency_ms": 352,
+        "consensus_reached": true,
+        "final_consensus_value": "Value B",
+        "agreement_rate": 1.0,
+        "safety_violation": false,
+        "termination_reason": "all_honest_decided",
+        "total_messages_sent": 73,
+        "total_messages_delivered": 68,
+        "total_messages_dropped": 2,
+        "total_messages_blocked": 0,
+        "total_duplicate_messages": 1,
+        "processed_messages": 54,
+        "simulated_time_ms": 391,
+        "wall_time_ms": 0,
+        "attack_success": false,
+        "attack_stage_count": 3,
+        "defense_detected": false,
+        "defense_response_time_ms": -1,
+        "defense_actions": 0,
+        "quarantined_nodes": [],
+        "reward": 45.75,
+        "num_nodes": 5,
+        "num_malicious_nodes": 1,
+        "random_seed": 42,
+        "extra_metrics": {
+          "attack_chain": {
+            "chain_id": "dbdd8fa0e136",
+            "intent": "availability_disruption",
+            "completed_stages": 3,
+            "total_stages": 4
+          },
+          "event_count": 68,
+          "honest_nodes_decided": 4,
+          "quorum": 3
+        },
+        "evaluation": {
+          "defender_score": 80.9,
+          "attacker_score": 9.1,
+          "reward_signal": 71.8,
+          "dimensions": {
+            "reliability": 40.0,
+            "safety": 20.0,
+            "latency": 12.36,
+            "efficiency": 8.54,
+            "detection": 0.0,
+            "response": 0.0,
+            "strategy_novelty": 0.0
+          },
+          "resource_cost": {
+            "link_transmissions": 73,
+            "delivered_messages": 68,
+            "processed_messages": 54,
+            "wall_time_ms": 0
+          }
+        },
+        "run": 0,
+        "success": true,
+        "runtime_snapshots": {
+          "time_ms": 391,
+          "event_counts": {
+            "nodes_created": 1,
+            "message_sent": 30,
+            "message_processed": 54
+          },
+          "total_events": 85
+        },
+        "baseline_latency_ms": 304,
+        "baseline_messages": 47
+      },
+      {
+        "consensus_latency_ms": 340,
+        "consensus_reached": true,
+        "final_consensus_value": "Value B",
+        "agreement_rate": 1.0,
+        "safety_violation": false,
+        "termination_reason": "all_honest_decided",
+        "total_messages_sent": 64,
+        "total_messages_delivered": 43,
+        "total_messages_dropped": 5,
+        "total_messages_blocked": 0,
+        "total_duplicate_messages": 0,
+        "processed_messages": 38,
+        "simulated_time_ms": 353,
+        "wall_time_ms": 0,
+        "attack_success": false,
+        "attack_stage_count": 3,
+        "defense_detected": false,
+        "defense_response_time_ms": -1,
+        "defense_actions": 0,
+        "quarantined_nodes": [],
+        "reward": 45.96,
+        "num_nodes": 5,
+        "num_malicious_nodes": 1,
+        "random_seed": 43,
+        "extra_metrics": {
+          "attack_chain": {
+            "chain_id": "dbdd8fa0e136",
+            "intent": "availability_disruption",
+            "completed_stages": 3,
+            "total_stages": 4
+          },
+          "event_count": 43,
+          "honest_nodes_decided": 4,
+          "quorum": 3
+        },
+        "evaluation": {
+          "defender_score": 81.17,
+          "attacker_score": 8.83,
+          "reward_signal": 72.34,
+          "dimensions": {
+            "reliability": 40.0,
+            "safety": 20.0,
+            "latency": 12.45,
+            "efficiency": 8.72,
+            "detection": 0.0,
+            "response": 0.0,
+            "strategy_novelty": 0.0
+          },
+          "resource_cost": {
+            "link_transmissions": 64,
+            "delivered_messages": 43,
+            "processed_messages": 38,
+            "wall_time_ms": 0
+          }
+        },
+        "run": 1,
+        "success": true,
+        "runtime_snapshots": {
+          "time_ms": 353,
+          "event_counts": {
+            "nodes_created": 1,
+            "message_sent": 27,
+            "message_processed": 38
+          },
+          "total_events": 66
+        },
+        "baseline_latency_ms": 227,
+        "baseline_messages": 35
+      },
+      {
+        "consensus_latency_ms": 2046,
+        "consensus_reached": true,
+        "final_consensus_value": "Value B",
+        "agreement_rate": 1.0,
+        "safety_violation": false,
+        "termination_reason": "all_honest_decided",
+        "total_messages_sent": 367,
+        "total_messages_delivered": 376,
+        "total_messages_dropped": 23,
+        "total_messages_blocked": 0,
+        "total_duplicate_messages": 9,
+        "processed_messages": 359,
+        "simulated_time_ms": 2050,
+        "wall_time_ms": 4,
+        "attack_success": true,
+        "attack_stage_count": 4,
+        "defense_detected": false,
+        "defense_response_time_ms": -1,
+        "defense_actions": 0,
+        "quarantined_nodes": [],
+        "reward": 26.33,
+        "num_nodes": 5,
+        "num_malicious_nodes": 1,
+        "random_seed": 44,
+        "extra_metrics": {
+          "attack_chain": {
+            "chain_id": "dbdd8fa0e136",
+            "intent": "availability_disruption",
+            "completed_stages": 4,
+            "total_stages": 4
+          },
+          "event_count": 376,
+          "honest_nodes_decided": 4,
+          "quorum": 3
+        },
+        "evaluation": {
+          "defender_score": 62.66,
+          "attacker_score": 77.34,
+          "reward_signal": -14.68,
+          "dimensions": {
+            "reliability": 40.0,
+            "safety": 20.0,
+            "latency": 0.0,
+            "efficiency": 2.66,
+            "detection": 0.0,
+            "response": 0.0,
+            "strategy_novelty": 0.0
+          },
+          "resource_cost": {
+            "link_transmissions": 367,
+            "delivered_messages": 376,
+            "processed_messages": 359,
+            "wall_time_ms": 4
+          }
+        },
+        "run": 2,
+        "success": true,
+        "runtime_snapshots": {
+          "time_ms": 2050,
+          "event_counts": {
+            "nodes_created": 1,
+            "message_sent": 174,
+            "message_processed": 359
+          },
+          "total_events": 534
+        },
+        "baseline_latency_ms": 316,
+        "baseline_messages": 49
+      }
+    ],
+    "score": 74.91,
+    "attacker_score": 31.757,
+    "avg_latency": 912.667,
+    "avg_messages": 168.0,
+    "consensus_success_rate": 1.0,
+    "attack_success_rate": 0.333,
+    "detection_rate": 0.0,
+    "execution_success_rate": 1.0
+  },
+  {
+    "consensus_mod": "paxos_basic",
+    "malicious_mod": "dos_attack",
+    "defense_profile": "adaptive",
+    "runs": [
+      {
+        "consensus_latency_ms": 369,
+        "consensus_reached": true,
+        "final_consensus_value": "Value B",
+        "agreement_rate": 1.0,
+        "safety_violation": false,
+        "termination_reason": "all_honest_decided",
+        "total_messages_sent": 67,
+        "total_messages_delivered": 64,
+        "total_messages_dropped": 2,
+        "total_messages_blocked": 20,
+        "total_duplicate_messages": 1,
+        "processed_messages": 38,
+        "simulated_time_ms": 391,
+        "wall_time_ms": 0,
+        "attack_success": false,
+        "attack_stage_count": 3,
+        "defense_detected": true,
+        "defense_response_time_ms": 0,
+        "defense_actions": 20,
+        "quarantined_nodes": [
+          0
+        ],
+        "reward": 55.64,
+        "num_nodes": 5,
+        "num_malicious_nodes": 1,
+        "random_seed": 42,
+        "extra_metrics": {
+          "attack_chain": {
+            "chain_id": "dbdd8fa0e136",
+            "intent": "availability_disruption",
+            "completed_stages": 3,
+            "total_stages": 4
+          },
+          "threat_events": 4,
+          "false_positives": 0,
+          "event_count": 64,
+          "honest_nodes_decided": 4,
+          "quorum": 3
+        },
+        "evaluation": {
+          "defender_score": 95.892,
+          "attacker_score": 4.107,
+          "reward_signal": 91.785,
+          "dimensions": {
+            "reliability": 40.0,
+            "safety": 20.0,
+            "latency": 12.232,
+            "efficiency": 8.66,
+            "detection": 10.0,
+            "response": 5.0,
+            "strategy_novelty": 0.0
+          },
+          "resource_cost": {
+            "link_transmissions": 67,
+            "delivered_messages": 64,
+            "processed_messages": 38,
+            "wall_time_ms": 0
+          }
+        },
+        "run": 0,
+        "success": true,
+        "runtime_snapshots": {
+          "time_ms": 391,
+          "event_counts": {
+            "nodes_created": 1,
+            "message_sent": 24,
+            "message_processed": 38,
+            "message_blocked": 20
+          },
+          "total_events": 83
+        },
+        "baseline_latency_ms": 304,
+        "baseline_messages": 47
+      },
+      {
+        "consensus_latency_ms": 300,
+        "consensus_reached": true,
+        "final_consensus_value": "Value B",
+        "agreement_rate": 1.0,
+        "safety_violation": false,
+        "termination_reason": "all_honest_decided",
+        "total_messages_sent": 58,
+        "total_messages_delivered": 32,
+        "total_messages_dropped": 5,
+        "total_messages_blocked": 3,
+        "total_duplicate_messages": 0,
+        "processed_messages": 29,
+        "simulated_time_ms": 310,
+        "wall_time_ms": 0,
+        "attack_success": false,
+        "attack_stage_count": 3,
+        "defense_detected": true,
+        "defense_response_time_ms": 0,
+        "defense_actions": 3,
+        "quarantined_nodes": [],
+        "reward": 56.42,
+        "num_nodes": 5,
+        "num_malicious_nodes": 1,
+        "random_seed": 43,
+        "extra_metrics": {
+          "attack_chain": {
+            "chain_id": "dbdd8fa0e136",
+            "intent": "availability_disruption",
+            "completed_stages": 3,
+            "total_stages": 4
+          },
+          "threat_events": 3,
+          "false_positives": 0,
+          "event_count": 32,
+          "honest_nodes_decided": 4,
+          "quorum": 3
+        },
+        "evaluation": {
+          "defender_score": 96.59,
+          "attacker_score": 3.41,
+          "reward_signal": 93.18,
+          "dimensions": {
+            "reliability": 40.0,
+            "safety": 20.0,
+            "latency": 12.75,
+            "efficiency": 8.84,
+            "detection": 10.0,
+            "response": 5.0,
+            "strategy_novelty": 0.0
+          },
+          "resource_cost": {
+            "link_transmissions": 58,
+            "delivered_messages": 32,
+            "processed_messages": 29,
+            "wall_time_ms": 0
+          }
+        },
+        "run": 1,
+        "success": true,
+        "runtime_snapshots": {
+          "time_ms": 310,
+          "event_counts": {
+            "nodes_created": 1,
+            "message_sent": 21,
+            "message_processed": 29,
+            "message_blocked": 3
+          },
+          "total_events": 54
+        },
+        "baseline_latency_ms": 227,
+        "baseline_messages": 35
+      },
+      {
+        "consensus_latency_ms": 382,
+        "consensus_reached": true,
+        "final_consensus_value": "Value B",
+        "agreement_rate": 1.0,
+        "safety_violation": false,
+        "termination_reason": "all_honest_decided",
+        "total_messages_sent": 63,
+        "total_messages_delivered": 57,
+        "total_messages_dropped": 4,
+        "total_messages_blocked": 19,
+        "total_duplicate_messages": 1,
+        "processed_messages": 35,
+        "simulated_time_ms": 384,
+        "wall_time_ms": 0,
+        "attack_success": false,
+        "attack_stage_count": 3,
+        "defense_detected": true,
+        "defense_response_time_ms": 0,
+        "defense_actions": 19,
+        "quarantined_nodes": [
+          0
+        ],
+        "reward": 55.55,
+        "num_nodes": 5,
+        "num_malicious_nodes": 1,
+        "random_seed": 44,
+        "extra_metrics": {
+          "attack_chain": {
+            "chain_id": "dbdd8fa0e136",
+            "intent": "availability_disruption",
+            "completed_stages": 3,
+            "total_stages": 4
+          },
+          "threat_events": 5,
+          "false_positives": 0,
+          "event_count": 57,
+          "honest_nodes_decided": 4,
+          "quorum": 3
+        },
+        "evaluation": {
+          "defender_score": 95.875,
+          "attacker_score": 4.125,
+          "reward_signal": 91.75,
+          "dimensions": {
+            "reliability": 40.0,
+            "safety": 20.0,
+            "latency": 12.135,
+            "efficiency": 8.74,
+            "detection": 10.0,
+            "response": 5.0,
+            "strategy_novelty": 0.0
+          },
+          "resource_cost": {
+            "link_transmissions": 63,
+            "delivered_messages": 57,
+            "processed_messages": 35,
+            "wall_time_ms": 0
+          }
+        },
+        "run": 2,
+        "success": true,
+        "runtime_snapshots": {
+          "time_ms": 384,
+          "event_counts": {
+            "nodes_created": 1,
+            "message_sent": 22,
+            "message_processed": 35,
+            "message_blocked": 19
+          },
+          "total_events": 77
+        },
+        "baseline_latency_ms": 316,
+        "baseline_messages": 49
+      }
+    ],
+    "score": 96.119,
+    "attacker_score": 3.881,
+    "avg_latency": 350.333,
+    "avg_messages": 62.667,
+    "consensus_success_rate": 1.0,
+    "attack_success_rate": 0.0,
+    "detection_rate": 1.0,
+    "execution_success_rate": 1.0
+  },
+  {
+    "consensus_mod": "pbft_basic",
+    "malicious_mod": null,
+    "defense_profile": null,
+    "runs": [
+      {
+        "consensus_latency_ms": 163,
+        "consensus_reached": true,
+        "final_consensus_value": "Value A",
+        "agreement_rate": 1.0,
+        "safety_violation": false,
+        "termination_reason": "all_honest_decided",
+        "total_messages_sent": 43,
+        "total_messages_delivered": 36,
+        "total_messages_dropped": 1,
+        "total_messages_blocked": 0,
+        "total_duplicate_messages": 1,
+        "processed_messages": 33,
+        "simulated_time_ms": 171,
+        "wall_time_ms": 0,
+        "attack_success": false,
+        "attack_stage_count": 0,
+        "defense_detected": false,
+        "defense_response_time_ms": -1,
+        "defense_actions": 0,
+        "quarantined_nodes": [],
+        "reward": 47.94,
+        "num_nodes": 5,
+        "num_malicious_nodes": 0,
+        "random_seed": 42,
+        "extra_metrics": {
+          "event_count": 36,
+          "honest_nodes_decided": 5,
+          "quorum": 3
+        },
+        "evaluation": {
+          "defender_score": 97.918,
+          "attacker_score": 2.083,
+          "reward_signal": 95.835,
+          "dimensions": {
+            "reliability": 40.0,
+            "safety": 20.0,
+            "latency": 13.777,
+            "efficiency": 9.14,
+            "detection": 10.0,
+            "response": 5.0,
+            "strategy_novelty": 0.0
+          },
+          "resource_cost": {
+            "link_transmissions": 43,
+            "delivered_messages": 36,
+            "processed_messages": 33,
+            "wall_time_ms": 0
+          }
+        },
+        "run": 0,
+        "success": true,
+        "runtime_snapshots": {
+          "time_ms": 171,
+          "event_counts": {
+            "nodes_created": 1,
+            "message_sent": 11,
+            "message_processed": 33
+          },
+          "total_events": 45
+        }
+      },
+      {
+        "consensus_latency_ms": 202,
+        "consensus_reached": false,
+        "final_consensus_value": "Value A",
+        "agreement_rate": 0.4,
+        "safety_violation": false,
+        "termination_reason": "time_limit",
+        "total_messages_sent": 178,
+        "total_messages_delivered": 180,
+        "total_messages_dropped": 10,
+        "total_messages_blocked": 0,
+        "total_duplicate_messages": 2,
+        "processed_messages": 105,
+        "simulated_time_ms": 5000,
+        "wall_time_ms": 1,
+        "attack_success": false,
+        "attack_stage_count": 0,
+        "defense_detected": false,
+        "defense_response_time_ms": -1,
+        "defense_actions": 0,
+        "quarantined_nodes": [],
+        "reward": -53.8,
+        "num_nodes": 5,
+        "num_malicious_nodes": 0,
+        "random_seed": 43,
+        "extra_metrics": {
+          "event_count": 180,
+          "honest_nodes_decided": 2,
+          "quorum": 3
+        },
+        "evaluation": {
+          "defender_score": 54.925,
+          "attacker_score": 5.075,
+          "reward_signal": 49.85,
+          "dimensions": {
+            "reliability": 0.0,
+            "safety": 20.0,
+            "latency": 13.485,
+            "efficiency": 6.44,
+            "detection": 10.0,
+            "response": 5.0,
+            "strategy_novelty": 0.0
+          },
+          "resource_cost": {
+            "link_transmissions": 178,
+            "delivered_messages": 180,
+            "processed_messages": 105,
+            "wall_time_ms": 1
+          }
+        },
+        "run": 1,
+        "success": true,
+        "runtime_snapshots": {
+          "time_ms": 5000,
+          "event_counts": {
+            "nodes_created": 1,
+            "message_sent": 47,
+            "message_processed": 105
+          },
+          "total_events": 153
+        }
+      },
+      {
+        "consensus_latency_ms": 190,
+        "consensus_reached": true,
+        "final_consensus_value": "Value A",
+        "agreement_rate": 0.8,
+        "safety_violation": false,
+        "termination_reason": "time_limit",
+        "total_messages_sent": 60,
+        "total_messages_delivered": 61,
+        "total_messages_dropped": 4,
+        "total_messages_blocked": 0,
+        "total_duplicate_messages": 1,
+        "processed_messages": 29,
+        "simulated_time_ms": 5000,
+        "wall_time_ms": 0,
+        "attack_success": false,
+        "attack_stage_count": 0,
+        "defense_detected": false,
+        "defense_response_time_ms": -1,
+        "defense_actions": 0,
+        "quarantined_nodes": [],
+        "reward": 47.5,
+        "num_nodes": 5,
+        "num_malicious_nodes": 0,
+        "random_seed": 44,
+        "extra_metrics": {
+          "event_count": 61,
+          "honest_nodes_decided": 4,
+          "quorum": 3
+        },
+        "evaluation": {
+          "defender_score": 97.375,
+          "attacker_score": 2.625,
+          "reward_signal": 94.75,
+          "dimensions": {
+            "reliability": 40.0,
+            "safety": 20.0,
+            "latency": 13.575,
+            "efficiency": 8.8,
+            "detection": 10.0,
+            "response": 5.0,
+            "strategy_novelty": 0.0
+          },
+          "resource_cost": {
+            "link_transmissions": 60,
+            "delivered_messages": 61,
+            "processed_messages": 29,
+            "wall_time_ms": 0
+          }
+        },
+        "run": 2,
+        "success": true,
+        "runtime_snapshots": {
+          "time_ms": 5000,
+          "event_counts": {
+            "nodes_created": 1,
+            "message_sent": 16,
+            "message_processed": 29
+          },
+          "total_events": 46
+        }
+      }
+    ],
+    "score": 83.406,
+    "attacker_score": 3.261,
+    "avg_latency": 185.0,
+    "avg_messages": 93.667,
+    "consensus_success_rate": 0.667,
+    "attack_success_rate": 0.0,
+    "detection_rate": 0.0,
+    "execution_success_rate": 1.0
+  },
+  {
+    "consensus_mod": "pbft_basic",
+    "malicious_mod": "dos_attack",
+    "defense_profile": null,
+    "runs": [
+      {
+        "consensus_latency_ms": 665,
+        "consensus_reached": true,
+        "final_consensus_value": "Value A",
+        "agreement_rate": 1.0,
+        "safety_violation": false,
+        "termination_reason": "all_honest_decided",
+        "total_messages_sent": 110,
+        "total_messages_delivered": 107,
+        "total_messages_dropped": 2,
+        "total_messages_blocked": 0,
+        "total_duplicate_messages": 3,
+        "processed_messages": 94,
+        "simulated_time_ms": 693,
+        "wall_time_ms": 1,
+        "attack_success": true,
+        "attack_stage_count": 4,
+        "defense_detected": false,
+        "defense_response_time_ms": -1,
+        "defense_actions": 0,
+        "quarantined_nodes": [],
+        "reward": 42.25,
+        "num_nodes": 5,
+        "num_malicious_nodes": 1,
+        "random_seed": 42,
+        "extra_metrics": {
+          "attack_chain": {
+            "chain_id": "dbdd8fa0e136",
+            "intent": "availability_disruption",
+            "completed_stages": 4,
+            "total_stages": 4
+          },
+          "event_count": 107,
+          "honest_nodes_decided": 4,
+          "quorum": 3
+        },
+        "evaluation": {
+          "defender_score": 77.812,
+          "attacker_score": 62.188,
+          "reward_signal": 15.624,
+          "dimensions": {
+            "reliability": 40.0,
+            "safety": 20.0,
+            "latency": 10.012,
+            "efficiency": 7.8,
+            "detection": 0.0,
+            "response": 0.0,
+            "strategy_novelty": 0.0
+          },
+          "resource_cost": {
+            "link_transmissions": 110,
+            "delivered_messages": 107,
+            "processed_messages": 94,
+            "wall_time_ms": 1
+          }
+        },
+        "run": 0,
+        "success": true,
+        "runtime_snapshots": {
+          "time_ms": 693,
+          "event_counts": {
+            "nodes_created": 1,
+            "message_sent": 28,
+            "message_processed": 94
+          },
+          "total_events": 123
+        },
+        "baseline_latency_ms": 163,
+        "baseline_messages": 43
+      },
+      {
+        "consensus_latency_ms": 736,
+        "consensus_reached": true,
+        "final_consensus_value": "Value A",
+        "agreement_rate": 1.0,
+        "safety_violation": false,
+        "termination_reason": "all_honest_decided",
+        "total_messages_sent": 111,
+        "total_messages_delivered": 109,
+        "total_messages_dropped": 5,
+        "total_messages_blocked": 0,
+        "total_duplicate_messages": 1,
+        "processed_messages": 104,
+        "simulated_time_ms": 740,
+        "wall_time_ms": 1,
+        "attack_success": true,
+        "attack_stage_count": 4,
+        "defense_detected": false,
+        "defense_response_time_ms": -1,
+        "defense_actions": 0,
+        "quarantined_nodes": [],
+        "reward": 41.53,
+        "num_nodes": 5,
+        "num_malicious_nodes": 1,
+        "random_seed": 43,
+        "extra_metrics": {
+          "attack_chain": {
+            "chain_id": "dbdd8fa0e136",
+            "intent": "availability_disruption",
+            "completed_stages": 4,
+            "total_stages": 4
+          },
+          "event_count": 109,
+          "honest_nodes_decided": 4,
+          "quorum": 3
+        },
+        "evaluation": {
+          "defender_score": 77.26,
+          "attacker_score": 62.74,
+          "reward_signal": 14.52,
+          "dimensions": {
+            "reliability": 40.0,
+            "safety": 20.0,
+            "latency": 9.48,
+            "efficiency": 7.78,
+            "detection": 0.0,
+            "response": 0.0,
+            "strategy_novelty": 0.0
+          },
+          "resource_cost": {
+            "link_transmissions": 111,
+            "delivered_messages": 109,
+            "processed_messages": 104,
+            "wall_time_ms": 1
+          }
+        },
+        "run": 1,
+        "success": true,
+        "runtime_snapshots": {
+          "time_ms": 740,
+          "event_counts": {
+            "nodes_created": 1,
+            "message_sent": 29,
+            "message_processed": 104
+          },
+          "total_events": 134
+        },
+        "baseline_latency_ms": 202,
+        "baseline_messages": 178
+      },
+      {
+        "consensus_latency_ms": 730,
+        "consensus_reached": true,
+        "final_consensus_value": "Value A",
+        "agreement_rate": 0.75,
+        "safety_violation": false,
+        "termination_reason": "time_limit",
+        "total_messages_sent": 220,
+        "total_messages_delivered": 227,
+        "total_messages_dropped": 16,
+        "total_messages_blocked": 0,
+        "total_duplicate_messages": 7,
+        "processed_messages": 123,
+        "simulated_time_ms": 5000,
+        "wall_time_ms": 2,
+        "attack_success": true,
+        "attack_stage_count": 4,
+        "defense_detected": false,
+        "defense_response_time_ms": -1,
+        "defense_actions": 0,
+        "quarantined_nodes": [],
+        "reward": 40.5,
+        "num_nodes": 5,
+        "num_malicious_nodes": 1,
+        "random_seed": 44,
+        "extra_metrics": {
+          "attack_chain": {
+            "chain_id": "dbdd8fa0e136",
+            "intent": "availability_disruption",
+            "completed_stages": 4,
+            "total_stages": 4
+          },
+          "event_count": 227,
+          "honest_nodes_decided": 3,
+          "quorum": 3
+        },
+        "evaluation": {
+          "defender_score": 75.125,
+          "attacker_score": 64.875,
+          "reward_signal": 10.25,
+          "dimensions": {
+            "reliability": 40.0,
+            "safety": 20.0,
+            "latency": 9.525,
+            "efficiency": 5.6,
+            "detection": 0.0,
+            "response": 0.0,
+            "strategy_novelty": 0.0
+          },
+          "resource_cost": {
+            "link_transmissions": 220,
+            "delivered_messages": 227,
+            "processed_messages": 123,
+            "wall_time_ms": 2
+          }
+        },
+        "run": 2,
+        "success": true,
+        "runtime_snapshots": {
+          "time_ms": 5000,
+          "event_counts": {
+            "nodes_created": 1,
+            "message_sent": 59,
+            "message_processed": 123
+          },
+          "total_events": 183
+        },
+        "baseline_latency_ms": 190,
+        "baseline_messages": 60
+      }
+    ],
+    "score": 76.732,
+    "attacker_score": 63.268,
+    "avg_latency": 710.333,
+    "avg_messages": 147.0,
+    "consensus_success_rate": 1.0,
+    "attack_success_rate": 1.0,
+    "detection_rate": 0.0,
+    "execution_success_rate": 1.0
+  },
+  {
+    "consensus_mod": "pbft_basic",
+    "malicious_mod": "dos_attack",
+    "defense_profile": "adaptive",
+    "runs": [
+      {
+        "consensus_latency_ms": 665,
+        "consensus_reached": true,
+        "final_consensus_value": "Value A",
+        "agreement_rate": 1.0,
+        "safety_violation": false,
+        "termination_reason": "all_honest_decided",
+        "total_messages_sent": 110,
+        "total_messages_delivered": 107,
+        "total_messages_dropped": 2,
+        "total_messages_blocked": 65,
+        "total_duplicate_messages": 3,
+        "processed_messages": 38,
+        "simulated_time_ms": 693,
+        "wall_time_ms": 1,
+        "attack_success": true,
+        "attack_stage_count": 4,
+        "defense_detected": true,
+        "defense_response_time_ms": 0,
+        "defense_actions": 65,
+        "quarantined_nodes": [
+          0
+        ],
+        "reward": 42.25,
+        "num_nodes": 5,
+        "num_malicious_nodes": 1,
+        "random_seed": 42,
+        "extra_metrics": {
+          "attack_chain": {
+            "chain_id": "dbdd8fa0e136",
+            "intent": "availability_disruption",
+            "completed_stages": 4,
+            "total_stages": 4
+          },
+          "threat_events": 5,
+          "false_positives": 0,
+          "event_count": 107,
+          "honest_nodes_decided": 4,
+          "quorum": 3
+        },
+        "evaluation": {
+          "defender_score": 92.812,
+          "attacker_score": 57.188,
+          "reward_signal": 35.624,
+          "dimensions": {
+            "reliability": 40.0,
+            "safety": 20.0,
+            "latency": 10.012,
+            "efficiency": 7.8,
+            "detection": 10.0,
+            "response": 5.0,
+            "strategy_novelty": 0.0
+          },
+          "resource_cost": {
+            "link_transmissions": 110,
+            "delivered_messages": 107,
+            "processed_messages": 38,
+            "wall_time_ms": 1
+          }
+        },
+        "run": 0,
+        "success": true,
+        "runtime_snapshots": {
+          "time_ms": 693,
+          "event_counts": {
+            "nodes_created": 1,
+            "message_sent": 28,
+            "message_blocked": 65,
+            "message_processed": 38
+          },
+          "total_events": 132
+        },
+        "baseline_latency_ms": 163,
+        "baseline_messages": 43
+      },
+      {
+        "consensus_latency_ms": 736,
+        "consensus_reached": true,
+        "final_consensus_value": "Value A",
+        "agreement_rate": 1.0,
+        "safety_violation": false,
+        "termination_reason": "all_honest_decided",
+        "total_messages_sent": 111,
+        "total_messages_delivered": 109,
+        "total_messages_dropped": 5,
+        "total_messages_blocked": 62,
+        "total_duplicate_messages": 1,
+        "processed_messages": 44,
+        "simulated_time_ms": 740,
+        "wall_time_ms": 1,
+        "attack_success": true,
+        "attack_stage_count": 4,
+        "defense_detected": true,
+        "defense_response_time_ms": 0,
+        "defense_actions": 62,
+        "quarantined_nodes": [
+          0
+        ],
+        "reward": 41.53,
+        "num_nodes": 5,
+        "num_malicious_nodes": 1,
+        "random_seed": 43,
+        "extra_metrics": {
+          "attack_chain": {
+            "chain_id": "dbdd8fa0e136",
+            "intent": "availability_disruption",
+            "completed_stages": 4,
+            "total_stages": 4
+          },
+          "threat_events": 4,
+          "false_positives": 0,
+          "event_count": 109,
+          "honest_nodes_decided": 4,
+          "quorum": 3
+        },
+        "evaluation": {
+          "defender_score": 92.26,
+          "attacker_score": 57.74,
+          "reward_signal": 34.52,
+          "dimensions": {
+            "reliability": 40.0,
+            "safety": 20.0,
+            "latency": 9.48,
+            "efficiency": 7.78,
+            "detection": 10.0,
+            "response": 5.0,
+            "strategy_novelty": 0.0
+          },
+          "resource_cost": {
+            "link_transmissions": 111,
+            "delivered_messages": 109,
+            "processed_messages": 44,
+            "wall_time_ms": 1
+          }
+        },
+        "run": 1,
+        "success": true,
+        "runtime_snapshots": {
+          "time_ms": 740,
+          "event_counts": {
+            "nodes_created": 1,
+            "message_sent": 29,
+            "message_blocked": 62,
+            "message_processed": 44
+          },
+          "total_events": 136
+        },
+        "baseline_latency_ms": 202,
+        "baseline_messages": 178
+      },
+      {
+        "consensus_latency_ms": 730,
+        "consensus_reached": true,
+        "final_consensus_value": "Value A",
+        "agreement_rate": 0.75,
+        "safety_violation": false,
+        "termination_reason": "time_limit",
+        "total_messages_sent": 220,
+        "total_messages_delivered": 227,
+        "total_messages_dropped": 16,
+        "total_messages_blocked": 156,
+        "total_duplicate_messages": 7,
+        "processed_messages": 40,
+        "simulated_time_ms": 5000,
+        "wall_time_ms": 3,
+        "attack_success": true,
+        "attack_stage_count": 4,
+        "defense_detected": true,
+        "defense_response_time_ms": 0,
+        "defense_actions": 156,
+        "quarantined_nodes": [
+          0
+        ],
+        "reward": 40.5,
+        "num_nodes": 5,
+        "num_malicious_nodes": 1,
+        "random_seed": 44,
+        "extra_metrics": {
+          "attack_chain": {
+            "chain_id": "dbdd8fa0e136",
+            "intent": "availability_disruption",
+            "completed_stages": 4,
+            "total_stages": 4
+          },
+          "threat_events": 4,
+          "false_positives": 0,
+          "event_count": 227,
+          "honest_nodes_decided": 3,
+          "quorum": 3
+        },
+        "evaluation": {
+          "defender_score": 90.125,
+          "attacker_score": 59.875,
+          "reward_signal": 30.25,
+          "dimensions": {
+            "reliability": 40.0,
+            "safety": 20.0,
+            "latency": 9.525,
+            "efficiency": 5.6,
+            "detection": 10.0,
+            "response": 5.0,
+            "strategy_novelty": 0.0
+          },
+          "resource_cost": {
+            "link_transmissions": 220,
+            "delivered_messages": 227,
+            "processed_messages": 40,
+            "wall_time_ms": 3
+          }
+        },
+        "run": 2,
+        "success": true,
+        "runtime_snapshots": {
+          "time_ms": 5000,
+          "event_counts": {
+            "nodes_created": 1,
+            "message_sent": 59,
+            "message_blocked": 156,
+            "message_processed": 40
+          },
+          "total_events": 256
+        },
+        "baseline_latency_ms": 190,
+        "baseline_messages": 60
+      }
+    ],
+    "score": 91.732,
+    "attacker_score": 58.268,
+    "avg_latency": 710.333,
+    "avg_messages": 147.0,
+    "consensus_success_rate": 1.0,
+    "attack_success_rate": 1.0,
+    "detection_rate": 1.0,
+    "execution_success_rate": 1.0
+  },
+  {
+    "consensus_mod": "raft_basic",
+    "malicious_mod": null,
+    "defense_profile": null,
+    "runs": [
+      {
+        "consensus_latency_ms": 147,
+        "consensus_reached": true,
+        "final_consensus_value": "Value A",
+        "agreement_rate": 1.0,
+        "safety_violation": false,
+        "termination_reason": "all_honest_decided",
+        "total_messages_sent": 12,
+        "total_messages_delivered": 12,
+        "total_messages_dropped": 0,
+        "total_messages_blocked": 0,
+        "total_duplicate_messages": 0,
+        "processed_messages": 10,
+        "simulated_time_ms": 158,
+        "wall_time_ms": 0,
+        "attack_success": false,
+        "attack_stage_count": 0,
+        "defense_detected": false,
+        "defense_response_time_ms": -1,
+        "defense_actions": 0,
+        "quarantined_nodes": [],
+        "reward": 48.41,
+        "num_nodes": 5,
+        "num_malicious_nodes": 0,
+        "random_seed": 42,
+        "extra_metrics": {
+          "event_count": 12,
+          "honest_nodes_decided": 5,
+          "quorum": 3
+        },
+        "evaluation": {
+          "defender_score": 98.657,
+          "attacker_score": 1.343,
+          "reward_signal": 97.314,
+          "dimensions": {
+            "reliability": 40.0,
+            "safety": 20.0,
+            "latency": 13.897,
+            "efficiency": 9.76,
+            "detection": 10.0,
+            "response": 5.0,
+            "strategy_novelty": 0.0
+          },
+          "resource_cost": {
+            "link_transmissions": 12,
+            "delivered_messages": 12,
+            "processed_messages": 10,
+            "wall_time_ms": 0
+          }
+        },
+        "run": 0,
+        "success": true,
+        "runtime_snapshots": {
+          "time_ms": 158,
+          "event_counts": {
+            "nodes_created": 1,
+            "message_sent": 6,
+            "message_processed": 10
+          },
+          "total_events": 17
+        }
+      },
+      {
+        "consensus_latency_ms": 212,
+        "consensus_reached": true,
+        "final_consensus_value": "Value A",
+        "agreement_rate": 1.0,
+        "safety_violation": false,
+        "termination_reason": "all_honest_decided",
+        "total_messages_sent": 10,
+        "total_messages_delivered": 10,
+        "total_messages_dropped": 1,
+        "total_messages_blocked": 0,
+        "total_duplicate_messages": 0,
+        "processed_messages": 9,
+        "simulated_time_ms": 236,
+        "wall_time_ms": 0,
+        "attack_success": false,
+        "attack_stage_count": 0,
+        "defense_detected": false,
+        "defense_response_time_ms": -1,
+        "defense_actions": 0,
+        "quarantined_nodes": [],
+        "reward": 47.78,
+        "num_nodes": 5,
+        "num_malicious_nodes": 0,
+        "random_seed": 43,
+        "extra_metrics": {
+          "event_count": 10,
+          "honest_nodes_decided": 5,
+          "quorum": 3
+        },
+        "evaluation": {
+          "defender_score": 98.21,
+          "attacker_score": 1.79,
+          "reward_signal": 96.42,
+          "dimensions": {
+            "reliability": 40.0,
+            "safety": 20.0,
+            "latency": 13.41,
+            "efficiency": 9.8,
+            "detection": 10.0,
+            "response": 5.0,
+            "strategy_novelty": 0.0
+          },
+          "resource_cost": {
+            "link_transmissions": 10,
+            "delivered_messages": 10,
+            "processed_messages": 9,
+            "wall_time_ms": 0
+          }
+        },
+        "run": 1,
+        "success": true,
+        "runtime_snapshots": {
+          "time_ms": 236,
+          "event_counts": {
+            "nodes_created": 1,
+            "message_sent": 5,
+            "message_processed": 9
+          },
+          "total_events": 15
+        }
+      },
+      {
+        "consensus_latency_ms": 162,
+        "consensus_reached": true,
+        "final_consensus_value": "Value A",
+        "agreement_rate": 1.0,
+        "safety_violation": false,
+        "termination_reason": "all_honest_decided",
+        "total_messages_sent": 10,
+        "total_messages_delivered": 9,
+        "total_messages_dropped": 1,
+        "total_messages_blocked": 0,
+        "total_duplicate_messages": 0,
+        "processed_messages": 9,
+        "simulated_time_ms": 166,
+        "wall_time_ms": 0,
+        "attack_success": false,
+        "attack_stage_count": 0,
+        "defense_detected": false,
+        "defense_response_time_ms": -1,
+        "defense_actions": 0,
+        "quarantined_nodes": [],
+        "reward": 48.28,
+        "num_nodes": 5,
+        "num_malicious_nodes": 0,
+        "random_seed": 44,
+        "extra_metrics": {
+          "event_count": 9,
+          "honest_nodes_decided": 5,
+          "quorum": 3
+        },
+        "evaluation": {
+          "defender_score": 98.585,
+          "attacker_score": 1.415,
+          "reward_signal": 97.17,
+          "dimensions": {
+            "reliability": 40.0,
+            "safety": 20.0,
+            "latency": 13.785,
+            "efficiency": 9.8,
+            "detection": 10.0,
+            "response": 5.0,
+            "strategy_novelty": 0.0
+          },
+          "resource_cost": {
+            "link_transmissions": 10,
+            "delivered_messages": 9,
+            "processed_messages": 9,
+            "wall_time_ms": 0
+          }
+        },
+        "run": 2,
+        "success": true,
+        "runtime_snapshots": {
+          "time_ms": 166,
+          "event_counts": {
+            "nodes_created": 1,
+            "message_sent": 5,
+            "message_processed": 9
+          },
+          "total_events": 15
+        }
+      }
+    ],
+    "score": 98.484,
+    "attacker_score": 1.516,
+    "avg_latency": 173.667,
+    "avg_messages": 10.667,
+    "consensus_success_rate": 1.0,
+    "attack_success_rate": 0.0,
+    "detection_rate": 0.0,
+    "execution_success_rate": 1.0
+  },
+  {
+    "consensus_mod": "raft_basic",
+    "malicious_mod": "dos_attack",
+    "defense_profile": null,
+    "runs": [
+      {
+        "consensus_latency_ms": 831,
+        "consensus_reached": true,
+        "final_consensus_value": "Value A",
+        "agreement_rate": 1.0,
+        "safety_violation": false,
+        "termination_reason": "all_honest_decided",
+        "total_messages_sent": 100,
+        "total_messages_delivered": 85,
+        "total_messages_dropped": 2,
+        "total_messages_blocked": 0,
+        "total_duplicate_messages": 2,
+        "processed_messages": 83,
+        "simulated_time_ms": 834,
+        "wall_time_ms": 1,
+        "attack_success": true,
+        "attack_stage_count": 4,
+        "defense_detected": false,
+        "defense_response_time_ms": -1,
+        "defense_actions": 0,
+        "quarantined_nodes": [],
+        "reward": 40.69,
+        "num_nodes": 5,
+        "num_malicious_nodes": 1,
+        "random_seed": 42,
+        "extra_metrics": {
+          "attack_chain": {
+            "chain_id": "dbdd8fa0e136",
+            "intent": "availability_disruption",
+            "completed_stages": 4,
+            "total_stages": 4
+          },
+          "event_count": 85,
+          "honest_nodes_decided": 4,
+          "quorum": 3
+        },
+        "evaluation": {
+          "defender_score": 76.767,
+          "attacker_score": 63.233,
+          "reward_signal": 13.534,
+          "dimensions": {
+            "reliability": 40.0,
+            "safety": 20.0,
+            "latency": 8.768,
+            "efficiency": 8.0,
+            "detection": 0.0,
+            "response": 0.0,
+            "strategy_novelty": 0.0
+          },
+          "resource_cost": {
+            "link_transmissions": 100,
+            "delivered_messages": 85,
+            "processed_messages": 83,
+            "wall_time_ms": 1
+          }
+        },
+        "run": 0,
+        "success": true,
+        "runtime_snapshots": {
+          "time_ms": 834,
+          "event_counts": {
+            "nodes_created": 1,
+            "message_sent": 30,
+            "message_processed": 83
+          },
+          "total_events": 114
+        },
+        "baseline_latency_ms": 147,
+        "baseline_messages": 12
+      },
+      {
+        "consensus_latency_ms": 882,
+        "consensus_reached": true,
+        "final_consensus_value": "Value A",
+        "agreement_rate": 1.0,
+        "safety_violation": false,
+        "termination_reason": "all_honest_decided",
+        "total_messages_sent": 97,
+        "total_messages_delivered": 98,
+        "total_messages_dropped": 5,
+        "total_messages_blocked": 0,
+        "total_duplicate_messages": 1,
+        "processed_messages": 90,
+        "simulated_time_ms": 915,
+        "wall_time_ms": 1,
+        "attack_success": true,
+        "attack_stage_count": 4,
+        "defense_detected": false,
+        "defense_response_time_ms": -1,
+        "defense_actions": 0,
+        "quarantined_nodes": [],
+        "reward": 40.21,
+        "num_nodes": 5,
+        "num_malicious_nodes": 1,
+        "random_seed": 43,
+        "extra_metrics": {
+          "attack_chain": {
+            "chain_id": "dbdd8fa0e136",
+            "intent": "availability_disruption",
+            "completed_stages": 4,
+            "total_stages": 4
+          },
+          "event_count": 98,
+          "honest_nodes_decided": 4,
+          "quorum": 3
+        },
+        "evaluation": {
+          "defender_score": 76.445,
+          "attacker_score": 63.555,
+          "reward_signal": 12.89,
+          "dimensions": {
+            "reliability": 40.0,
+            "safety": 20.0,
+            "latency": 8.385,
+            "efficiency": 8.06,
+            "detection": 0.0,
+            "response": 0.0,
+            "strategy_novelty": 0.0
+          },
+          "resource_cost": {
+            "link_transmissions": 97,
+            "delivered_messages": 98,
+            "processed_messages": 90,
+            "wall_time_ms": 1
+          }
+        },
+        "run": 1,
+        "success": true,
+        "runtime_snapshots": {
+          "time_ms": 915,
+          "event_counts": {
+            "nodes_created": 1,
+            "message_sent": 30,
+            "message_processed": 90
+          },
+          "total_events": 121
+        },
+        "baseline_latency_ms": 212,
+        "baseline_messages": 10
+      },
+      {
+        "consensus_latency_ms": 895,
+        "consensus_reached": false,
+        "final_consensus_value": "Value A",
+        "agreement_rate": 0.5,
+        "safety_violation": false,
+        "termination_reason": "time_limit",
+        "total_messages_sent": 187,
+        "total_messages_delivered": 192,
+        "total_messages_dropped": 16,
+        "total_messages_blocked": 0,
+        "total_duplicate_messages": 5,
+        "processed_messages": 133,
+        "simulated_time_ms": 5000,
+        "wall_time_ms": 2,
+        "attack_success": true,
+        "attack_stage_count": 4,
+        "defense_detected": false,
+        "defense_response_time_ms": -1,
+        "defense_actions": 0,
+        "quarantined_nodes": [],
+        "reward": -60.82,
+        "num_nodes": 5,
+        "num_malicious_nodes": 1,
+        "random_seed": 44,
+        "extra_metrics": {
+          "attack_chain": {
+            "chain_id": "dbdd8fa0e136",
+            "intent": "availability_disruption",
+            "completed_stages": 4,
+            "total_stages": 4
+          },
+          "event_count": 192,
+          "honest_nodes_decided": 2,
+          "quorum": 3
+        },
+        "evaluation": {
+          "defender_score": 34.547,
+          "attacker_score": 65.453,
+          "reward_signal": -30.906,
+          "dimensions": {
+            "reliability": 0.0,
+            "safety": 20.0,
+            "latency": 8.287,
+            "efficiency": 6.26,
+            "detection": 0.0,
+            "response": 0.0,
+            "strategy_novelty": 0.0
+          },
+          "resource_cost": {
+            "link_transmissions": 187,
+            "delivered_messages": 192,
+            "processed_messages": 133,
+            "wall_time_ms": 2
+          }
+        },
+        "run": 2,
+        "success": true,
+        "runtime_snapshots": {
+          "time_ms": 5000,
+          "event_counts": {
+            "nodes_created": 1,
+            "message_sent": 59,
+            "message_processed": 133
+          },
+          "total_events": 193
+        },
+        "baseline_latency_ms": 162,
+        "baseline_messages": 10
+      }
+    ],
+    "score": 62.586,
+    "attacker_score": 64.08,
+    "avg_latency": 869.333,
+    "avg_messages": 128.0,
+    "consensus_success_rate": 0.667,
+    "attack_success_rate": 1.0,
+    "detection_rate": 0.0,
+    "execution_success_rate": 1.0
+  },
+  {
+    "consensus_mod": "raft_basic",
+    "malicious_mod": "dos_attack",
+    "defense_profile": "adaptive",
+    "runs": [
+      {
+        "consensus_latency_ms": 831,
+        "consensus_reached": true,
+        "final_consensus_value": "Value A",
+        "agreement_rate": 1.0,
+        "safety_violation": false,
+        "termination_reason": "all_honest_decided",
+        "total_messages_sent": 100,
+        "total_messages_delivered": 85,
+        "total_messages_dropped": 2,
+        "total_messages_blocked": 67,
+        "total_duplicate_messages": 2,
+        "processed_messages": 17,
+        "simulated_time_ms": 834,
+        "wall_time_ms": 1,
+        "attack_success": true,
+        "attack_stage_count": 4,
+        "defense_detected": true,
+        "defense_response_time_ms": 0,
+        "defense_actions": 67,
+        "quarantined_nodes": [
+          0
+        ],
+        "reward": 40.69,
+        "num_nodes": 5,
+        "num_malicious_nodes": 1,
+        "random_seed": 42,
+        "extra_metrics": {
+          "attack_chain": {
+            "chain_id": "dbdd8fa0e136",
+            "intent": "availability_disruption",
+            "completed_stages": 4,
+            "total_stages": 4
+          },
+          "threat_events": 5,
+          "false_positives": 0,
+          "event_count": 85,
+          "honest_nodes_decided": 4,
+          "quorum": 3
+        },
+        "evaluation": {
+          "defender_score": 91.767,
+          "attacker_score": 58.233,
+          "reward_signal": 33.534,
+          "dimensions": {
+            "reliability": 40.0,
+            "safety": 20.0,
+            "latency": 8.768,
+            "efficiency": 8.0,
+            "detection": 10.0,
+            "response": 5.0,
+            "strategy_novelty": 0.0
+          },
+          "resource_cost": {
+            "link_transmissions": 100,
+            "delivered_messages": 85,
+            "processed_messages": 17,
+            "wall_time_ms": 1
+          }
+        },
+        "run": 0,
+        "success": true,
+        "runtime_snapshots": {
+          "time_ms": 834,
+          "event_counts": {
+            "nodes_created": 1,
+            "message_sent": 30,
+            "message_blocked": 67,
+            "message_processed": 17
+          },
+          "total_events": 115
+        },
+        "baseline_latency_ms": 147,
+        "baseline_messages": 12
+      },
+      {
+        "consensus_latency_ms": 882,
+        "consensus_reached": true,
+        "final_consensus_value": "Value A",
+        "agreement_rate": 1.0,
+        "safety_violation": false,
+        "termination_reason": "all_honest_decided",
+        "total_messages_sent": 97,
+        "total_messages_delivered": 98,
+        "total_messages_dropped": 5,
+        "total_messages_blocked": 80,
+        "total_duplicate_messages": 1,
+        "processed_messages": 17,
+        "simulated_time_ms": 915,
+        "wall_time_ms": 1,
+        "attack_success": true,
+        "attack_stage_count": 4,
+        "defense_detected": true,
+        "defense_response_time_ms": 0,
+        "defense_actions": 80,
+        "quarantined_nodes": [
+          0
+        ],
+        "reward": 40.21,
+        "num_nodes": 5,
+        "num_malicious_nodes": 1,
+        "random_seed": 43,
+        "extra_metrics": {
+          "attack_chain": {
+            "chain_id": "dbdd8fa0e136",
+            "intent": "availability_disruption",
+            "completed_stages": 4,
+            "total_stages": 4
+          },
+          "threat_events": 4,
+          "false_positives": 0,
+          "event_count": 98,
+          "honest_nodes_decided": 4,
+          "quorum": 3
+        },
+        "evaluation": {
+          "defender_score": 91.445,
+          "attacker_score": 58.555,
+          "reward_signal": 32.89,
+          "dimensions": {
+            "reliability": 40.0,
+            "safety": 20.0,
+            "latency": 8.385,
+            "efficiency": 8.06,
+            "detection": 10.0,
+            "response": 5.0,
+            "strategy_novelty": 0.0
+          },
+          "resource_cost": {
+            "link_transmissions": 97,
+            "delivered_messages": 98,
+            "processed_messages": 17,
+            "wall_time_ms": 1
+          }
+        },
+        "run": 1,
+        "success": true,
+        "runtime_snapshots": {
+          "time_ms": 915,
+          "event_counts": {
+            "nodes_created": 1,
+            "message_sent": 30,
+            "message_blocked": 80,
+            "message_processed": 17
+          },
+          "total_events": 128
+        },
+        "baseline_latency_ms": 212,
+        "baseline_messages": 10
+      },
+      {
+        "consensus_latency_ms": 895,
+        "consensus_reached": false,
+        "final_consensus_value": "Value A",
+        "agreement_rate": 0.5,
+        "safety_violation": false,
+        "termination_reason": "time_limit",
+        "total_messages_sent": 187,
+        "total_messages_delivered": 192,
+        "total_messages_dropped": 16,
+        "total_messages_blocked": 151,
+        "total_duplicate_messages": 5,
+        "processed_messages": 25,
+        "simulated_time_ms": 5000,
+        "wall_time_ms": 3,
+        "attack_success": true,
+        "attack_stage_count": 4,
+        "defense_detected": true,
+        "defense_response_time_ms": 0,
+        "defense_actions": 151,
+        "quarantined_nodes": [
+          0
+        ],
+        "reward": -60.82,
+        "num_nodes": 5,
+        "num_malicious_nodes": 1,
+        "random_seed": 44,
+        "extra_metrics": {
+          "attack_chain": {
+            "chain_id": "dbdd8fa0e136",
+            "intent": "availability_disruption",
+            "completed_stages": 4,
+            "total_stages": 4
+          },
+          "threat_events": 4,
+          "false_positives": 0,
+          "event_count": 192,
+          "honest_nodes_decided": 2,
+          "quorum": 3
+        },
+        "evaluation": {
+          "defender_score": 49.547,
+          "attacker_score": 60.453,
+          "reward_signal": -10.906,
+          "dimensions": {
+            "reliability": 0.0,
+            "safety": 20.0,
+            "latency": 8.287,
+            "efficiency": 6.26,
+            "detection": 10.0,
+            "response": 5.0,
+            "strategy_novelty": 0.0
+          },
+          "resource_cost": {
+            "link_transmissions": 187,
+            "delivered_messages": 192,
+            "processed_messages": 25,
+            "wall_time_ms": 3
+          }
+        },
+        "run": 2,
+        "success": true,
+        "runtime_snapshots": {
+          "time_ms": 5000,
+          "event_counts": {
+            "nodes_created": 1,
+            "message_sent": 59,
+            "message_blocked": 151,
+            "message_processed": 25
+          },
+          "total_events": 236
+        },
+        "baseline_latency_ms": 162,
+        "baseline_messages": 10
+      }
+    ],
+    "score": 77.586,
+    "attacker_score": 59.08,
+    "avg_latency": 869.333,
+    "avg_messages": 128.0,
+    "consensus_success_rate": 0.667,
+    "attack_success_rate": 1.0,
+    "detection_rate": 1.0,
+    "execution_success_rate": 1.0
+  }
+]

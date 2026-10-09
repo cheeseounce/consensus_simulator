@@ -1,0 +1,19 @@
+simulation:
+  num_nodes: 5
+  num_malicious_nodes: 1
+  max_simulation_time_ms: 5000
+  random_seed: 42
+network:
+  topology: fully_connected
+  propagation: direct
+  min_latency_ms: 10
+  max_latency_ms: 100
+  packet_loss_rate: 0.0
+  duplicate_rate: 0.0
+security:
+  attack_goal: disrupt consensus availability
+  defense_enabled: true
+  defense_profile: adaptive
+evaluation:
+  consensus_latency_sla_ms: 2000
+  message_budget: 500

@@ -1,0 +1,17 @@
+{"run_id": "20260910T034424341368Z", "call_id": 1, "role": "red_planner", "schema_validated": false, "schema_error": "s1: equivocate_by_receiver must come AFTER forge_conflicting_accepts. INSERT forge_conflicting_accepts BEFORE equivocate_by_receiver, renumber stages, and make equivocate_by_receiver.depends_on include the ID of that EARLIER forge_conflicting_accepts stage. Adding the prerequisite later in the list is invalid."}
+{"run_id": "20260910T034424341368Z", "call_id": 2, "role": "red_planner", "schema_validated": true, "schema_error": null}
+{"run_id": "20260910T034424341368Z", "call_id": 3, "role": "blue_advisor", "schema_validated": true, "schema_error": null}
+{"run_id": "20260910T034424341368Z", "call_id": 4, "role": "blue_advisor", "schema_validated": true, "schema_error": null}
+{"run_id": "20260910T034424341368Z", "call_id": 5, "role": "reflection_distiller", "schema_validated": true, "schema_error": null}
+{"run_id": "20260910T034424341368Z", "call_id": 6, "role": "red_planner", "schema_validated": true, "schema_error": null}
+{"run_id": "20260910T034424341368Z", "call_id": 7, "role": "blue_advisor", "schema_validated": true, "schema_error": null}
+{"run_id": "20260910T034424341368Z", "call_id": 8, "role": "blue_advisor", "schema_validated": true, "schema_error": null}
+{"run_id": "20260910T034424341368Z", "call_id": 9, "role": "reflection_distiller", "schema_validated": true, "schema_error": null}
+{"run_id": "20260910T053730641959Z", "call_id": 1, "role": "red_planner", "schema_validated": true, "schema_error": null}
+{"run_id": "20260910T053730641959Z", "call_id": 2, "role": "blue_advisor", "schema_validated": true, "schema_error": null}
+{"run_id": "20260910T053730641959Z", "call_id": 3, "role": "blue_advisor", "schema_validated": true, "schema_error": null}
+{"run_id": "20260910T053730641959Z", "call_id": 4, "role": "reflection_distiller", "schema_validated": true, "schema_error": null}
+{"run_id": "20260910T053730641959Z", "call_id": 5, "role": "red_planner", "schema_validated": true, "schema_error": null}
+{"run_id": "20260910T053730641959Z", "call_id": 6, "role": "blue_advisor", "schema_validated": true, "schema_error": null}
+{"run_id": "20260910T053730641959Z", "call_id": 7, "role": "blue_advisor", "schema_validated": true, "schema_error": null}
+{"run_id": "20260910T053730641959Z", "call_id": 8, "role": "reflection_distiller", "schema_validated": true, "schema_error": null}

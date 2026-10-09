@@ -1,0 +1,10 @@
+consensus:
+  active: paxos_basic
+  retry_interval_ms: 500
+  max_retries: 5
+malicious:
+  active: dos_attack
+  max_attacks: 40
+  batch_size: 5
+  interval_ms: 150
+  proposal_jump: 1000

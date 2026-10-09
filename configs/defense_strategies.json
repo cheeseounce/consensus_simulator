@@ -1,0 +1,33 @@
+{
+  "profiles": {
+    "monitor_only": {
+      "message_window_ms": 500,
+      "max_messages_per_window": 20,
+      "proposal_jump_threshold": 500,
+      "quarantine_score": 999,
+      "block_suspicious": false
+    },
+    "balanced": {
+      "message_window_ms": 500,
+      "max_messages_per_window": 10,
+      "proposal_jump_threshold": 200,
+      "quarantine_score": 3,
+      "block_suspicious": true
+    },
+    "adaptive": {
+      "message_window_ms": 500,
+      "max_messages_per_window": 8,
+      "proposal_jump_threshold": 100,
+      "quarantine_score": 2,
+      "block_suspicious": true,
+      "score_decay_ms": 2000
+    },
+    "strict": {
+      "message_window_ms": 500,
+      "max_messages_per_window": 5,
+      "proposal_jump_threshold": 50,
+      "quarantine_score": 1,
+      "block_suspicious": true
+    }
+  }
+}

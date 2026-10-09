@@ -1,0 +1,5 @@
+{
+  "pair_count": 1,
+  "dataset_sha256": "4119a1d955627488aa3f31632539a4f7d1b566daa2ac54bab596b60e075e34ae",
+  "admission": "static validation + isolated execution + distinct repeated seeds + same prompt + score margin"
+}

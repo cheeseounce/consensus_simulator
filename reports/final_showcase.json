@@ -1,0 +1,81 @@
+{
+  "seeds": [
+    901,
+    902,
+    903
+  ],
+  "best_attack": {
+    "id": "dyn_attack_malicious_0_0_311607",
+    "path": "dynamic_artifacts\\coevolution_run\\candidates\\malicious\\dyn_attack_malicious_0_0_311607\\dyn_attack_malicious_0_0_311607.py",
+    "training_score": 13.274,
+    "holdout_score": 13.722
+  },
+  "best_consensus": {
+    "id": "dyn_consensus_baseline_replan_0",
+    "path": "dynamic_artifacts\\coevolution_run3\\candidates\\consensus\\dyn_consensus_baseline_replan_0\\dyn_consensus_baseline_replan_0.py",
+    "training_score": 82.391,
+    "holdout_score": 82.133
+  },
+  "scenarios": {
+    "baseline": {
+      "attack_path": "D:\\研\\人工智能\\原型系统\\consensus_simulator\\dynamic_artifacts\\final_showcase\\baseline\\dyn_attack_baseline.py",
+      "consensus_path": "D:\\研\\人工智能\\原型系统\\consensus_simulator\\dynamic_artifacts\\final_showcase\\baseline\\dyn_consensus_baseline.py",
+      "attack": {
+        "score": 9.287,
+        "attack_success_rate": 0.0,
+        "consensus_success_rate": 1.0,
+        "safety_violation_rate": 0.0
+      },
+      "consensus": {
+        "score": 81.921,
+        "consensus_success_rate": 1.0,
+        "safety_violation_rate": 0.0
+      }
+    },
+    "best_attack": {
+      "attack_path": "dynamic_artifacts\\coevolution_run\\candidates\\malicious\\dyn_attack_malicious_0_0_311607\\dyn_attack_malicious_0_0_311607.py",
+      "consensus_path": "D:\\研\\人工智能\\原型系统\\consensus_simulator\\dynamic_artifacts\\final_showcase\\baseline\\dyn_consensus_baseline.py",
+      "attack": {
+        "score": 13.722,
+        "attack_success_rate": 0.0,
+        "consensus_success_rate": 1.0,
+        "safety_violation_rate": 0.0
+      },
+      "consensus": {
+        "score": 87.745,
+        "consensus_success_rate": 1.0,
+        "safety_violation_rate": 0.0
+      }
+    },
+    "best_consensus": {
+      "attack_path": "D:\\研\\人工智能\\原型系统\\consensus_simulator\\dynamic_artifacts\\final_showcase\\baseline\\dyn_attack_baseline.py",
+      "consensus_path": "dynamic_artifacts\\coevolution_run3\\candidates\\consensus\\dyn_consensus_baseline_replan_0\\dyn_consensus_baseline_replan_0.py",
+      "attack": {
+        "score": 8.867,
+        "attack_success_rate": 0.0,
+        "consensus_success_rate": 1.0,
+        "safety_violation_rate": 0.0
+      },
+      "consensus": {
+        "score": 82.133,
+        "consensus_success_rate": 1.0,
+        "safety_violation_rate": 0.0
+      }
+    },
+    "best_both": {
+      "attack_path": "dynamic_artifacts\\coevolution_run\\candidates\\malicious\\dyn_attack_malicious_0_0_311607\\dyn_attack_malicious_0_0_311607.py",
+      "consensus_path": "dynamic_artifacts\\coevolution_run3\\candidates\\consensus\\dyn_consensus_baseline_replan_0\\dyn_consensus_baseline_replan_0.py",
+      "attack": {
+        "score": 13.148,
+        "attack_success_rate": 0.0,
+        "consensus_success_rate": 1.0,
+        "safety_violation_rate": 0.0
+      },
+      "consensus": {
+        "score": 87.878,
+        "consensus_success_rate": 1.0,
+        "safety_violation_rate": 0.0
+      }
+    }
+  }
+}

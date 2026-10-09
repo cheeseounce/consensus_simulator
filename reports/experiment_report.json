@@ -1,0 +1,80 @@
+{
+  "experiment_date": "2026-09-03T16:06:40.900508",
+  "initial_results": {
+    "consensus": {
+      "num_mods": 3,
+      "top_score": 89.346,
+      "avg_score": 84.28500000000001,
+      "top_mods": [
+        "paxos_basic",
+        "pbft_basic"
+      ]
+    },
+    "malicious": {
+      "num_mods": 1,
+      "top_score": 46.722,
+      "avg_score": 46.722,
+      "top_mods": [
+        "dos_attack"
+      ]
+    }
+  },
+  "finetuned_results": {},
+  "comparison": {},
+  "evolution_results": {
+    "rounds": 8,
+    "consensus_success_rate": 1.0,
+    "attack_success_rate": 0.5,
+    "detection_rate": 1.0,
+    "mean_reward": 35.042500000000004,
+    "bandit_values": {
+      "monitor_only": -11.13,
+      "balanced": 41.02,
+      "adaptive": 48.215,
+      "strict": 55.05
+    },
+    "distilled_rules": [
+      {
+        "rule_id": "dc578beb9348",
+        "profile": "monitor_only",
+        "condition": "attack_success",
+        "action": "tighten_detection",
+        "changes": {
+          "max_messages_per_window": 19,
+          "proposal_jump_threshold": 400
+        }
+      },
+      {
+        "rule_id": "2a0a6556eb9d",
+        "profile": "balanced",
+        "condition": "attack_success",
+        "action": "tighten_detection",
+        "changes": {
+          "max_messages_per_window": 9,
+          "proposal_jump_threshold": 160
+        }
+      },
+      {
+        "rule_id": "90009ee93204",
+        "profile": "adaptive",
+        "condition": "attack_success",
+        "action": "tighten_detection",
+        "changes": {
+          "max_messages_per_window": 7,
+          "proposal_jump_threshold": 80
+        }
+      },
+      {
+        "rule_id": "49b0084be101",
+        "profile": "monitor_only",
+        "condition": "attack_success",
+        "action": "tighten_detection",
+        "changes": {
+          "max_messages_per_window": 18,
+          "proposal_jump_threshold": 320
+        }
+      }
+    ]
+  },
+  "insights": []
+}

@@ -1,0 +1,18 @@
+{
+  "base_model": "C:/Users/Administrator/.cache/modelscope/hub/models/Qwen/Qwen2___5-Coder-1___5B-Instruct",
+  "adapter": "dynamic_artifacts\\coevolution_run4\\adapter",
+  "dataset_file": "D:\\研\\人工智能\\原型系统\\consensus_simulator\\training\\data\\dynamic_coevolution_dpo.jsonl",
+  "pairs": 2,
+  "max_steps": 1,
+  "beta": 0.1,
+  "history": [
+    {
+      "step": 1,
+      "loss": 0.6931471824645996,
+      "chosen_logp": -1534.186279296875,
+      "rejected_logp": -646.651123046875,
+      "margin": 0.0
+    }
+  ],
+  "backend": "transformers+peft+direct-dpo-loop"
+}

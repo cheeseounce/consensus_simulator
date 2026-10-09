@@ -1,0 +1,31 @@
+{
+  "status": "passed",
+  "run_id": "20260910T034424341368Z",
+  "backend": "llamafactory",
+  "verified_rounds": 2,
+  "feedback_transitions": 2,
+  "physical_model_calls": 9,
+  "rounds": [
+    {
+      "round": 3,
+      "model_plan_matches_execution": true,
+      "reward_saved": true,
+      "previous_feedback_in_prompt": true,
+      "runtime_defense_calls": 1,
+      "completed_stages": 2,
+      "consensus_reached": true
+    },
+    {
+      "round": 4,
+      "model_plan_matches_execution": true,
+      "reward_saved": true,
+      "previous_feedback_in_prompt": true,
+      "runtime_defense_calls": 1,
+      "completed_stages": 4,
+      "consensus_reached": true
+    }
+  ],
+  "schema_accepted_samples": 8,
+  "schema_audit_verified": true,
+  "scope": "Verifies real inference, execution, evaluation and prompt-memory feedback; not weight training or effectiveness improvement."
+}

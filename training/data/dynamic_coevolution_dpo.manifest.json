@@ -1,0 +1,7 @@
+{
+  "pair_count": 2,
+  "dataset_sha256": "061a56997193635d75afa5edc38ce69cd034d2d95d2e489ce0c68f4748da79c1",
+  "attack_pairs": 1,
+  "consensus_pairs": 1,
+  "admission": "verified same-prompt candidates from both consensus and attack code evolution"
+}
