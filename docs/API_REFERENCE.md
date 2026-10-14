@@ -28,6 +28,12 @@ print(result.to_dict())
 
 `to_dict()` 返回可 JSON 序列化的数据，包括共识正确性、网络成本、安全结果、蓝队响应、奖励、扩展指标和事件时间线。
 
+## 决定后的节点生命周期
+
+共识 Mod 可以覆盖 `should_continue_after_decision(node_id) -> bool`，默认返回 `False`。
+返回 `True` 时，节点已记录最终值和首次完成时间，但继续接收消息和周期 tick，直到仿真结束或显式停止。
+Mod 需要自行避免决定后再次发起提案。Paxos 使用这一接口向落后节点回复保存的 `PAXOS_DECIDE`。
+
 ## 攻击链
 
 ```python

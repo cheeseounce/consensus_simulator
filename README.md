@@ -11,7 +11,7 @@
 - 高层攻击目标解析、多阶段攻击链和可执行攻击 Mod。
 - 消息速率、重放和异常提案号检测；告警、阻断、限流与节点隔离。
 - 四档可配置防御策略及可选 LLM 策略顾问。
-- 通过 LLaMA-Factory 在本机共享加载一份 Qwen 7B，参与攻击规划、防御决策和复盘传承。
+- 可选通过 LLaMA-Factory 共享加载一份本地 Qwen，参与攻击规划、防御决策和复盘传承；需要单独配置模型和 CUDA 环境。
 - 多轮红蓝博弈、epsilon-greedy 策略优化、经验回放、创新性评分和规则蒸馏。
 - 实时事件采集、多维评分、奖励反馈和基线对照。
 - LLM Mod 生成、唯一 ID 归一化、静态安全校验、同提示 DPO 偏好数据。
@@ -22,13 +22,40 @@
 项目核心只依赖 Python 3.9+ 标准库。
 
 ```bash
-python main.py
-python -m unittest discover -s tests -v
-python pipeline.py local --rounds 6
-python platform_server.py --port 8080
+uv sync
+uv run python main.py
+uv run python -m unittest discover -s tests -v
+uv run python pipeline.py local --rounds 6
+uv run python platform_server.py --port 8080
 ```
 
+`uv sync` 会创建或复用项目的 `.venv` 并按 `uv.lock` 安装基础依赖；无需手动激活环境。
+本地大模型推理和训练仍使用下文单独配置的 LLaMA-Factory/CUDA 环境。
+
 浏览器访问 `http://127.0.0.1:8080`。
+
+修改后可在项目根目录执行完整检查：
+
+```bash
+bash quick_test.sh
+```
+
+该脚本通过 uv 同步依赖、完整运行主程序的七个内置场景、运行全部单元测试，并检查 DPO 命令生成；DPO 使用 `--dry-run`。
+
+## 项目目录和产物
+
+| 路径 | 内容 |
+| --- | --- |
+| `core/`、`mod_system/`、`mods/` | 仿真引擎、Mod 接口和共识/攻击/传播实现 |
+| `security/`、`game/`、`evaluation/` | 红蓝策略、多轮反馈和评估 |
+| `llm_generator/`、`dynamic_loop/`、`training/` | 可选 LLM 代码生成、联合演化和训练 |
+| `configs/`、`docs/`、`tests/` | 可移植配置示例、文档和回归测试 |
+| `models/`、`training/output/` | 本地模型权重和训练输出，Git 忽略 |
+| `dynamic_artifacts/`、`evaluation_results/`、`generated_mods/`、`reports/` | 实验生成的代码、轨迹、结果和报告 |
+
+`pyproject.toml`、`uv.lock`、`.python-version` 和 `cache/ds_*_config.json` 纳入版本管理。
+`.gitignore` 忽略新生成的实验产物、策略仓库、训练数据、缓存及 `configs/*.local.json` 本机配置。
+仓库中已经跟踪的历史实验记录和训练样本继续保留；忽略规则不会取消它们的跟踪。
 
 ## 主要流程
 
@@ -55,37 +82,43 @@ python platform_server.py --port 8080
 
 ```bash
 # 内置场景和 Mod
-python main.py
-python main.py list-mods
-python main.py interactive
+uv run python main.py
+uv run python main.py list-mods
+uv run python main.py interactive
 
 # 本地红蓝持续博弈
-python run_experiment.py --rounds 10 --seed 42
+uv run python run_experiment.py --rounds 10 --seed 42
 
 # 跨平台分阶段流水线
-python pipeline.py local --rounds 6
-python pipeline.py generate --base_url http://127.0.0.1:8000/v1 --model your-model
-python pipeline.py evaluate
-python pipeline.py preferences
-python pipeline.py train --dry-run
+uv run python pipeline.py local --rounds 6
+uv run python pipeline.py evaluate
+uv run python pipeline.py preferences
+uv run python pipeline.py train --dry-run
 
 # 生成报告
-python scripts/generate_report.py
+uv run python scripts/generate_report.py
 ```
 
 ## 本地 LLM 红蓝闭环
 
-已配置本机 `llama_factory` Conda 环境和 `Qwen2___5-Coder-7B-Instruct` 模型目录。
-在项目目录运行：
+当前实现使用 LLaMA-Factory 和 CUDA。基础 `uv sync` 仅安装共识模拟所需依赖，
+模型权重、PyTorch、LLaMA-Factory 和 bitsandbytes 需在推理环境中单独配置。
+`configs/local_llm.json` 的 `models/Qwen2.5-Coder-7B-Instruct` 是相对项目根目录的示例路径；
+目录中必须有真实模型的 `config.json`、分词器和权重文件。
 
-```powershell
-conda activate llama_factory
-python -B pipeline.py local --llm --rounds 2
+可以复制为被 Git 忽略的 `configs/local_llm.local.json`，修改 `model_name_or_path` 后通过
+`--llm-config` 指定。在已配置好上述依赖和 CUDA 的推理环境中，于项目根目录运行：
+
+```bash
+python -B pipeline.py local --llm --rounds 2 --llm-config configs/local_llm.local.json
 ```
 
-使用 `configs/local_llm.json` 中的本地权重，经 LLaMA-Factory 的 `ChatModel` API 做
-NF4 4-bit 推理。红方、蓝方和复盘共用一份模型，顺序调用，适配 8GB 显存。
+通过 LLaMA-Factory 的 `ChatModel` API 做 NF4 4-bit 推理。
+红方、蓝方和复盘共用一份模型，顺序调用；所需显存取决于模型和上下文长度。
 无需启动 API 服务；模型权重和分词器仅从本地读取。
+
+CPU/Ollama 后端尚未接入。仅有 CPU 或 Intel 核显时，当前 `--llm` 流程无法执行；
+需要先实现相应客户端及验证适配。仓库中的历史 LLM 实验结果不代表当前设备已经具备推理环境。
 
 每轮执行：
 
@@ -167,7 +200,8 @@ python -B pipeline.py dynamic --cycles 2 --candidates 3 --revisions 2 --train
 - `training/data/dynamic_coevolution_dpo.jsonl` 及 `.manifest.json`：自动生成的 DPO 偏好数据。
 - `dynamic_artifacts/dpo_adapter/`：真实训练得到的 LoRA 适配器。
 
-默认 `configs/dynamic_llm.json` 使用 Qwen2.5-Coder-1.5B，便于在 8GB 显存上完整跑通；
+动态流程同样需要预先配置好 LLaMA-Factory/CUDA 推理环境。
+默认 `configs/dynamic_llm.json` 指向本地 `models/Qwen2.5-Coder-1.5B-Instruct` 示例目录；
 `configs/dynamic_llm_7b.json` 保留 7B 推理配置。生成代码的静态校验不是操作系统级沙箱；
 正式评估未知代码时仍应在受限账户或容器中运行。
 
@@ -232,3 +266,6 @@ python -B dynamic_loop/final_showcase.py `
 ## 当前边界
 
 这是研究原型，不是生产区块链实现。PBFT 和 Raft 仅覆盖单请求/单日志项消息流程；密码学签名、持久化日志、成员变更和拜占庭网络栈不在当前共识消息场景内。
+
+Paxos 为单值实例：已决定节点会继续回复落后节点的 Prepare/Accept，直到仿真结束。
+恢复仍依赖落后节点继续重试；重试预算耗尽、崩溃重启恢复和决定证书验证尚待完善。

@@ -198,6 +198,7 @@ class Simulator:
         for node in self.nodes:
             if node.final_value is None:
                 node.mark_timeout(end_time)
+            node.stop()
             mod_loader.get_hooks().trigger("on_node_stopped", node)
 
         result = self._collect_results(reason, int((perf_counter() - wall_start) * 1000))

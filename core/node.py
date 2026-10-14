@@ -93,9 +93,10 @@ class Node:
             self.final_value = self.algorithm.get_final_value(self.node_id)
             if self.completed_at_ms is None:
                 self.completed_at_ms = current_time_ms
-            # A decided node still receives DECIDE messages harmlessly, but no
-            # further protocol processing is necessary.
-            self.running = False
+            # Recording a decision and stopping protocol service are separate:
+            # some algorithms must still help peers learn the chosen value.
+            if not self.algorithm.should_continue_after_decision(self.node_id):
+                self.running = False
 
     def mark_timeout(self, current_time_ms: int):
         if self.final_value is None:

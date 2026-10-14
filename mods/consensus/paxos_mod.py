@@ -41,6 +41,8 @@ class PaxosConsensusMod(ConsensusModAPI):
             "phase": "idle",
             "decided": False,
             "final_value": None,
+            "decision_number": None,
+            "decision_certificate": [],
             "last_proposal_ms": 0,
             "retry_interval_ms": int(config.get("retry_interval_ms", 300)),
             "max_retries": int(config.get("max_retries", 5)),
@@ -78,6 +80,9 @@ class PaxosConsensusMod(ConsensusModAPI):
         if not state or msg.msg_id in state["processed_messages"]:
             return
         state["processed_messages"].add(msg.msg_id)
+        if state["decided"] and msg.msg_type in ("PAXOS_PREPARE", "PAXOS_ACCEPT"):
+            self._send_decision(node_id, state, msg.sender_id)
+            return
         if msg.msg_type == "PAXOS_PREPARE":
             self._handle_prepare(node_id, state, msg)
         elif msg.msg_type == "PAXOS_PROMISE":
@@ -87,9 +92,12 @@ class PaxosConsensusMod(ConsensusModAPI):
         elif msg.msg_type == "PAXOS_ACCEPTED":
             self._handle_accepted(node_id, state, msg)
         elif msg.msg_type == "PAXOS_DECIDE":
-            certificate = set(msg.get_extra("certificate", []))
-            if len(certificate) >= state["quorum"]:
-                self._decide(state, msg.get_extra("content"))
+            certificate = msg.get_extra("certificate", [])
+            if len(set(certificate)) >= state["quorum"]:
+                self._decide(
+                    state, msg.get_extra("content"), msg.get_extra("proposal_num"),
+                    list(certificate),
+                )
 
     def _handle_prepare(self, node_id: int, state: Dict[str, Any], msg: Message):
         number = msg.get_extra("proposal_num", -1)
@@ -155,22 +163,29 @@ class PaxosConsensusMod(ConsensusModAPI):
             return
         state["accepts"].add(msg.sender_id)
         if len(state["accepts"]) >= state["quorum"]:
-            self._decide(state, state["candidate_value"])
-            self.send_message(MessageFactory.create(
-                "PAXOS_DECIDE",
-                node_id,
-                -1,
-                proposal_num=number,
-                content=state["final_value"],
-                certificate=sorted(state["accepts"]),
-            ))
+            self._decide(state, state["candidate_value"], number, sorted(state["accepts"]))
+            self._send_decision(node_id, state)
+
+    def _send_decision(self, node_id: int, state: Dict[str, Any], receiver_id: int = -1):
+        self.send_message(MessageFactory.create(
+            "PAXOS_DECIDE",
+            node_id,
+            receiver_id,
+            proposal_num=state["decision_number"],
+            content=state["final_value"],
+            certificate=list(state["decision_certificate"]),
+        ))
 
     @staticmethod
-    def _decide(state: Dict[str, Any], value: Any):
-        if state["decided"] and state["final_value"] != value:
-            raise RuntimeError("Paxos safety violation: conflicting decision")
+    def _decide(state: Dict[str, Any], value: Any, number: int, certificate: List[int]):
+        if state["decided"]:
+            if state["final_value"] != value:
+                raise RuntimeError("Paxos safety violation: conflicting decision")
+            return
         state["decided"] = True
         state["final_value"] = value
+        state["decision_number"] = number
+        state["decision_certificate"] = list(certificate)
         state["phase"] = "decided"
 
     def on_tick(self, node_id: int, current_time_ms: int):
@@ -206,6 +221,9 @@ class PaxosConsensusMod(ConsensusModAPI):
 
     def get_final_value(self, node_id: int) -> Any:
         return self.node_states.get(node_id, {}).get("final_value")
+
+    def should_continue_after_decision(self, node_id: int) -> bool:
+        return True
 
     def on_enable(self):
         super().on_enable()

@@ -147,6 +147,10 @@ class ConsensusModAPI(ModAPI):
             共识值
         """
         pass
+
+    def should_continue_after_decision(self, node_id: int) -> bool:
+        """Whether a decided node must keep serving protocol messages."""
+        return False
     
     def get_required_message_types(self) -> List[str]:
         """
