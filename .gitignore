@@ -52,6 +52,7 @@ Thumbs.db
 /evaluation/ranking.json
 /training/output/
 /models/
+/.state/
 /training/data/*.jsonl
 /training/data/*.manifest.json
 /knowledge/*_repository.json

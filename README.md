@@ -255,7 +255,7 @@ python -B dynamic_loop/final_showcase.py `
 攻击成功采用同随机种子、同网络条件下的无攻击基线进行判断，避免把网络本身较慢误判成攻击成功。
 
 共识候选的正确性失败会得到零目标得分，并被排除在最佳候选、偏好数据和适配器晋升之外。
-历史共识评估缺少 `single-value-v1` 契约证据时需要重新运行。契约和当前 PBFT 分区恢复限制见 `docs/ARCHITECTURE.md`。
+历史共识评估缺少 `single-value-v2` 契约证据时需要重新运行。契约和当前 PBFT 分区恢复限制见 `docs/ARCHITECTURE.md`。
 
 ## 配置和扩展
 
@@ -271,5 +271,7 @@ python -B dynamic_loop/final_showcase.py `
 
 这是研究原型，不是生产区块链实现。PBFT 和 Raft 仅覆盖单请求/单日志项消息流程；密码学签名、持久化日志、成员变更和拜占庭网络栈不在当前共识消息场景内。
 
-Paxos 为单值实例：已决定节点会继续回复落后节点的 Prepare/Accept，直到仿真结束。
-恢复仍依赖落后节点继续重试；重试预算耗尽、崩溃重启恢复和决定证书验证尚待完善。
+Paxos 为可恢复的单值实例：支持 NACK、更高 ballot 退避、阶段重试、单节点推进，以及对决定公告的多数直接核实。
+已决定节点继续提供 acceptor 和学习服务；模拟器支持节点崩溃/重启，并可选用原子文件状态存储。
+`None`、`"TIMEOUT"`、列表和对象可作为 JSON 提案值。恢复接口、存储边界及消息字段见 `docs/API_REFERENCE.md`。
+这仍是经典 Paxos 的非拜占庭实现；密码学签名、任意拜占庭投票容错、成员变更和 Multi-Paxos 尚未实现。

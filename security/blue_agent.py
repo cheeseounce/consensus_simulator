@@ -97,6 +97,8 @@ class BlueDefenseAgent:
         })
 
     def inspect_message(self, receiver_id: int, msg: Message, current_time_ms: int) -> bool:
+        if not isinstance(msg, Message) or not msg.is_well_formed():
+            return False
         if self.first_observation_ms is None:
             self.first_observation_ms = current_time_ms
         sender = msg.sender_id
@@ -122,8 +124,11 @@ class BlueDefenseAgent:
         self.seen_deliveries.add(delivery_key)
         self.seen_message_ids.add(msg.msg_id)
 
-        if msg.msg_type == "PAXOS_PREPARE":
-            proposal = int(msg.get_extra("proposal_num", -1))
+        valid_proposal = type(msg.get_extra("proposal_num")) is int and msg.get_extra("proposal_num") >= 0
+        if msg.msg_type in ("PAXOS_PREPARE", "PAXOS_ACCEPT") and not valid_proposal:
+            reasons.append("malformed_proposal_number")
+        elif msg.msg_type == "PAXOS_PREPARE":
+            proposal = msg.get_extra("proposal_num")
             threshold = int(self.policy["proposal_jump_threshold"])
             abnormal = self.max_normal_proposal >= 0 and proposal > self.max_normal_proposal + threshold
             abnormal_initial = self.max_normal_proposal < 0 and proposal > threshold
@@ -141,7 +146,7 @@ class BlueDefenseAgent:
                 self.trusted_senders.add(sender)
                 self.seen_prepares.add((sender, proposal))
         elif msg.msg_type == "PAXOS_ACCEPT":
-            proposal = int(msg.get_extra("proposal_num", -1))
+            proposal = msg.get_extra("proposal_num")
             if (sender, proposal) not in self.seen_prepares:
                 reasons.append("accept_without_prepare")
 

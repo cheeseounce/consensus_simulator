@@ -72,6 +72,8 @@ class ConsensusModAPI(ModAPI):
     def __init__(self):
         super().__init__()
         self._send_callback = None
+        from core.storage import MemoryStateStore
+        self._state_store = MemoryStateStore()
     
     def set_send_callback(self, callback):
         """设置消息发送回调"""
@@ -147,6 +149,19 @@ class ConsensusModAPI(ModAPI):
             共识值
         """
         pass
+
+    def set_state_store(self, store):
+        """Attach trusted storage before initialize_node, including after a crash."""
+        self._state_store = store
+
+    def load_persistent_state(self, node_id: int):
+        return self._state_store.load(node_id)
+
+    def save_persistent_state(self, node_id: int, state):
+        self._state_store.save(node_id, state)
+
+    def supports_crash_recovery(self) -> bool:
+        return False
 
     def should_continue_after_decision(self, node_id: int) -> bool:
         """Whether a decided node must keep serving protocol messages."""

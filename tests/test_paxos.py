@@ -44,7 +44,7 @@ class PaxosRecoveryTests(unittest.TestCase):
                                 forwarded = msg.clone()
                                 forwarded.receiver_id = receiver_id
                                 original_send(forwarded)
-                        if stop_proposer:
+                        if stop_proposer and len(initial_decisions) == 1:
                             simulator.nodes[msg.sender_id].stop()
                         return
                     if msg.msg_type == "PAXOS_DECIDE" and msg.receiver_id == 0:
@@ -64,11 +64,15 @@ class PaxosRecoveryTests(unittest.TestCase):
                 self.assertEqual(result.termination_reason, "all_honest_decided")
                 self.assertEqual([node.final_value for node in simulator.nodes], ["E"] * 5)
                 self.assertTrue(all(not node.running for node in simulator.nodes))
-                self.assertEqual(len(initial_decisions), 1)
+                self.assertGreaterEqual(len(initial_decisions), 1)
                 self.assertGreaterEqual(len(recovery_replies), 2 if lose_first_reply else 1)
                 initial = initial_decisions[0]
                 for reply in recovery_replies:
-                    self.assertEqual(reply.extra_data, initial.extra_data)
+                    self.assertEqual(reply.get_extra("content"), initial.get_extra("content"))
+                    self.assertGreaterEqual(reply.get_extra("proposal_num"), initial.get_extra("proposal_num"))
+                    certificate = reply.get_extra("certificate")
+                    self.assertGreaterEqual(len(set(certificate)), config.num_nodes // 2 + 1)
+                    self.assertTrue(set(certificate) <= set(range(config.num_nodes)))
                     if stop_proposer:
                         self.assertNotEqual(reply.sender_id, initial.sender_id)
                 for node_id, completed_at_ms in completion_times.items():
@@ -89,6 +93,13 @@ class PaxosRecoveryTests(unittest.TestCase):
             "PAXOS_DECIDE", 4, 1, proposal_num=9, content="CHOSEN", certificate=[1, 2, 4]
         )
         node.process_message(decision, 50)
+        # A node ID list is an announcement, not evidence. Confirm directly.
+        for request in list(sent):
+            node.process_message(MessageFactory.create(
+                "PAXOS_ACCEPTED", request.receiver_id, 1, proposal_num=9,
+                content="CHOSEN", learn_id=request.get_extra("learn_id"),
+            ), 60)
+        sent.clear()
         state = mod.node_states[1]
         acceptor_state = (state["promised_number"], state["accepted_number"], state["accepted_value"])
         self.assertTrue(node.running)
@@ -100,16 +111,17 @@ class PaxosRecoveryTests(unittest.TestCase):
                     msg_type, 0, 1, proposal_num=number, content="OTHER"
                 ), 100)
 
-        self.assertEqual(len(sent), 4)
-        for reply in sent:
+        replies = [msg for msg in sent if msg.msg_type == "PAXOS_DECIDE"]
+        self.assertEqual(len(replies), 4)
+        for reply in replies:
             self.assertEqual((reply.msg_type, reply.sender_id, reply.receiver_id), ("PAXOS_DECIDE", 1, 0))
             self.assertEqual(reply.extra_data, decision.extra_data)
         self.assertEqual(node.final_value, "CHOSEN")
-        self.assertEqual(node.completed_at_ms, 50)
+        self.assertEqual(node.completed_at_ms, 60)
         self.assertEqual(state["phase"], "decided")
         self.assertEqual(
-            (state["promised_number"], state["accepted_number"], state["accepted_value"]),
-            acceptor_state,
+            (state["accepted_number"], state["accepted_value"]),
+            acceptor_state[1:],
         )
 
         # Learning the same decision again and ticking must not start broadcasts.
@@ -117,7 +129,7 @@ class PaxosRecoveryTests(unittest.TestCase):
         node.process_message(decision.clone(preserve_id=False), 150)
         node.tick(600)
         self.assertEqual(sent, [])
-        self.assertEqual(node.completed_at_ms, 50)
+        self.assertEqual(node.completed_at_ms, 60)
 
 
 if __name__ == "__main__":

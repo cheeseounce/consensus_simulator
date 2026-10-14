@@ -6,10 +6,11 @@ merely by listing node IDs: votes must have been observed on the message path.
 """
 from collections import defaultdict
 from copy import deepcopy
-import json
+from .values import value_key
+from .message import Message
 
 
-CONTRACT_VERSION = "single-value-v1"
+CONTRACT_VERSION = "single-value-v2"
 
 
 def proposal_values(seed, count):
@@ -32,6 +33,9 @@ class ConsensusMonitor:
         self.promises = defaultdict(set)
         self.requests = {}
         self.sent_votes = set()
+        self.paxos_acceptances = set()
+        self.learn_queries = set()
+        self.sent_learn_votes = set()
         self.votes = defaultdict(set)
         self.certified = defaultdict(list)
         self.learned = defaultdict(set)
@@ -54,8 +58,8 @@ class ConsensusMonitor:
     def _value_key(value):
         # Structured values are supported; arbitrary objects are not evidence.
         try:
-            return json.dumps(value, sort_keys=True, ensure_ascii=False, allow_nan=False)
-        except (TypeError, ValueError):
+            return value_key(value)
+        except (TypeError, ValueError, RecursionError):
             return None
 
     def _round(self, msg):
@@ -73,7 +77,7 @@ class ConsensusMonitor:
 
     def observe_message(self, msg, receiver=None):
         """Observe outgoing messages or deliveries immediately before processing."""
-        if not 0 <= msg.sender_id < self.count:
+        if not isinstance(msg, Message) or not msg.is_well_formed(self.count):
             return
         epoch = self._round(msg)
         if epoch is None:
@@ -92,16 +96,31 @@ class ConsensusMonitor:
             elif msg.msg_type == "PAXOS_ACCEPT" and key is not None:
                 if sent:
                     if len(self.promises[(sender, epoch)]) >= self.quorum:
+                        self.paxos_acceptances.add((sender, epoch, key))
                         self._vote(sender, epoch, key, sender)
                 else:
                     self.requests[(local, sender, epoch)] = key
             elif msg.msg_type == "PAXOS_ACCEPTED" and key is not None:
                 leader = msg.receiver_id
                 vote = (sender, leader, epoch, key)
-                if sent and self.requests.get((sender, leader, epoch)) == key:
+                learn_id = msg.get_extra("learn_id")
+                query = (sender, leader, epoch, key, learn_id)
+                if learn_id is not None:
+                    if type(learn_id) is not str:
+                        return
+                    if sent and query in self.learn_queries and (sender, epoch, key) in self.paxos_acceptances:
+                        self.sent_learn_votes.add(query)
+                    elif not sent and local == leader and query in self.sent_learn_votes:
+                        self._vote(leader, epoch, key, sender)
+                elif sent and self.requests.get((sender, leader, epoch)) == key:
                     self.sent_votes.add(vote)
+                    self.paxos_acceptances.add((sender, epoch, key))
                 elif not sent and local == leader and vote in self.sent_votes:
                     self._vote(leader, epoch, key, sender)
+            elif msg.msg_type == "PAXOS_LEARN" and not sent and key is not None:
+                learn_id = msg.get_extra("learn_id")
+                if type(learn_id) is str:
+                    self.learn_queries.add((local, sender, epoch, key, learn_id))
             elif msg.msg_type == "PAXOS_DECIDE" and not sent:
                 self._learn_certificate(local, epoch, key, msg)
         elif self.protocol == "raft":
@@ -171,17 +190,17 @@ class ConsensusMonitor:
         if node_id < self.num_malicious_nodes:
             return
         if node_id in self.decisions:
-            if not decided or value != self.decisions[node_id]:
+            if not decided or self._value_key(value) != self._value_key(self.decisions[node_id]):
                 self._violation("decision_reversal", node_id, time_ms)
             return
         if not decided:
             return
         self.decisions[node_id] = deepcopy(value)
-        if value is None or value == "TIMEOUT" or not any(value == proposal for proposal in self.proposals):
-            self._violation("invalid_value", node_id, time_ms)
-        if any(value != previous for previous in self.decisions.values()):
-            self._violation("agreement_violation", node_id, time_ms)
         key = self._value_key(value)
+        if key is None or not any(key == self._value_key(proposal) for proposal in self.proposals):
+            self._violation("invalid_value", node_id, time_ms)
+        if any(key != self._value_key(previous) for previous in self.decisions.values()):
+            self._violation("agreement_violation", node_id, time_ms)
         if self.protocol == "unsupported":
             self._violation("unsupported_contract", node_id, time_ms)
         elif not any(candidate_key == key for _, candidate_key in self.learned[node_id]):

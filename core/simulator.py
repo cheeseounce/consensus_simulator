@@ -8,11 +8,12 @@ from .correctness import ConsensusMonitor
 from .message import Message
 from .network import NetworkLayer
 from .node import Node
+from .storage import MemoryStateStore, node_state_store
 from mod_system.mod_loader import mod_loader
 
 
 class Simulator:
-    def __init__(self, config: SimulatorConfig, blue_agent=None, red_agent=None, metrics_collector=None):
+    def __init__(self, config: SimulatorConfig, blue_agent=None, red_agent=None, metrics_collector=None, state_store=None):
         config.validate()
         self.config = config
         configured_policies = {
@@ -46,6 +47,8 @@ class Simulator:
         self._event_count = 0
         self._consensus_hook_emitted = False
         self.correctness_monitor = None
+        self.state_store = state_store if state_store is not None else MemoryStateStore()
+        self._node_mod_configs = {}
         mod_loader.get_hooks().trigger("on_simulator_init", self)
 
     def _record(self, event: str, **data):
@@ -88,7 +91,11 @@ class Simulator:
                 max(300, self.config.tick_interval_ms * 3, self.config.network_condition.max_latency * 3),
             )
             mod_config.setdefault("max_retries", 10)
+            mod_config.setdefault("random_seed", self.config.random_seed)
+            if not is_malicious:
+                algorithm.set_state_store(node_state_store(self.state_store, node_id))
             algorithm.initialize_node(node_id, self.config.num_nodes, mod_config)
+            self._node_mod_configs[node_id] = dict(mod_config)
 
             node = Node(node_id, self.config.num_nodes, proposals[node_id], self.config, is_malicious)
             node.set_algorithm(algorithm)
@@ -99,6 +106,9 @@ class Simulator:
         self._record("nodes_created", malicious_nodes=self.config.num_malicious_nodes)
 
     def _send_message(self, msg: Message):
+        if not isinstance(msg, Message) or not msg.is_well_formed(self.config.num_nodes):
+            self._record("message_rejected", reason="invalid_envelope")
+            return
         if not mod_loader.get_hooks().trigger("before_send_message", msg):
             return
         self.correctness_monitor.observe_message(msg)
@@ -212,7 +222,7 @@ class Simulator:
 
         end_time = min(self.network.current_time_ms, self.config.max_simulation_time)
         for node in self.nodes:
-            if node.final_value is None:
+            if not node.has_decided and node.final_value is None:
                 node.mark_timeout(end_time)
             node.stop()
             mod_loader.get_hooks().trigger("on_node_stopped", node)
@@ -245,7 +255,7 @@ class Simulator:
         value_counts = []
         for node in decided:
             for entry in value_counts:
-                if entry[0] == node.final_value:
+                if ConsensusMonitor._value_key(entry[0]) == ConsensusMonitor._value_key(node.final_value):
                     entry[1] += 1
                     break
             else:
@@ -263,7 +273,7 @@ class Simulator:
             result.consensus_reached = count >= quorum and result.correctness_passed
             completion_times = [
                 node.completed_at_ms for node in decided
-                if node.final_value == value and node.completed_at_ms is not None
+                if ConsensusMonitor._value_key(node.final_value) == ConsensusMonitor._value_key(value) and node.completed_at_ms is not None
             ]
             if completion_times:
                 # Time at which a quorum first knew the decision.
@@ -329,6 +339,33 @@ class Simulator:
     def reset(self):
         self.nodes.clear()
         self.timeline.clear()
+
+    def _recoverable_node(self, node_id):
+        if type(node_id) is not int or not 0 <= node_id < len(self.nodes):
+            raise ValueError("invalid node ID")
+        node = self.nodes[node_id]
+        if node.is_malicious or not node.algorithm.supports_crash_recovery():
+            raise ValueError("this node's protocol does not support crash recovery")
+        return node
+
+    def crash_node(self, node_id):
+        node = self._recoverable_node(node_id)
+        node.stop()
+        node.crashed = True
+        self._record("node_crashed", node_id=node_id)
+
+    def restart_node(self, node_id):
+        node = self._recoverable_node(node_id)
+        if not node.crashed:
+            raise ValueError("only a crashed node can be restarted")
+        algorithm = type(node.algorithm)()
+        algorithm.set_state_store(node_state_store(self.state_store, node_id))
+        if hasattr(algorithm, "set_current_time"):
+            algorithm.set_current_time(self.network.current_time_ms)
+        algorithm.initialize_node(node_id, self.config.num_nodes, self._node_mod_configs[node_id])
+        node.set_algorithm(algorithm)
+        node.start(self.network.current_time_ms)
+        self._record("node_restarted", node_id=node_id)
 
     def partition_network(self, node_ids):
         self.config.network_condition.enable_partition = True

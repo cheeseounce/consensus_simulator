@@ -30,6 +30,7 @@ class Node:
         self.processed_messages = 0
         self.state_observer = None
         self.has_decided = False
+        self.crashed = False
         # Kept for source compatibility with old callers.  The deterministic
         # engine no longer creates worker threads.
         self.thread = None
@@ -55,6 +56,7 @@ class Node:
         if not self.algorithm:
             raise RuntimeError(f"Node {self.node_id} has no algorithm")
         self.running = True
+        self.crashed = False
         if hasattr(self.algorithm, "set_current_time"):
             self.algorithm.set_current_time(current_time_ms)
         self.started_at_ms = current_time_ms
@@ -109,9 +111,9 @@ class Node:
                 self.running = False
 
     def mark_timeout(self, current_time_ms: int):
-        if self.final_value is None:
+        if not self.has_decided:
             self.final_value = "TIMEOUT"
-        self.completed_at_ms = current_time_ms
+            self.completed_at_ms = current_time_ms
         self.running = False
 
     def stop(self):
