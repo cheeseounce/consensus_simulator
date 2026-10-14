@@ -49,6 +49,8 @@ class SimulatorConfig:
     random_seed: int = 42
     enable_detailed_logging: bool = True
     consensus_latency_sla_ms: int = 2_000
+    consensus_contract: str = "auto"
+    decision_observation_ms: int = 0
 
     # Network
     topology: TopologyType = TopologyType.FULLY_CONNECTED
@@ -81,6 +83,10 @@ class SimulatorConfig:
             raise ValueError("simulation limits must be positive")
         if self.tick_interval_ms <= 0:
             raise ValueError("tick_interval_ms must be positive")
+        if self.consensus_contract not in {"auto", "paxos", "raft", "pbft"}:
+            raise ValueError("unsupported consensus correctness contract")
+        if self.decision_observation_ms < 0:
+            raise ValueError("decision_observation_ms must be nonnegative")
         if self.gossip_fanout < 1 or self.gossip_ttl < 1:
             raise ValueError("gossip_fanout and gossip_ttl must be positive")
         self.network_condition.validate()
@@ -100,6 +106,8 @@ class SimulationResult:
     final_consensus_value: Any = None
     agreement_rate: float = 0.0
     safety_violation: bool = False
+    correctness_passed: bool = False
+    correctness_violations: List[Dict[str, Any]] = field(default_factory=list)
     termination_reason: str = "unknown"
 
     # Network and processing cost

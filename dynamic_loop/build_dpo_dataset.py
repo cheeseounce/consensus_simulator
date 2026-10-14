@@ -10,9 +10,13 @@ from hashlib import sha256
 import json
 from pathlib import Path
 from typing import Any, Dict, List
+import sys
 
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from dynamic_loop.experience import consensus_admissible
 
 
 def _numeric(value) -> bool:
@@ -41,7 +45,8 @@ def load_records(paths: List[str]) -> List[Dict[str, Any]]:
 def build_pairs(records: List[Dict[str, Any]], margin: float) -> List[Dict[str, Any]]:
     pairs = []
     for mod_type in ("malicious", "consensus"):
-        items = [item for item in records if item["mod_type"] == mod_type]
+        items = [item for item in records if item["mod_type"] == mod_type
+                 and (mod_type != "consensus" or consensus_admissible(item))]
         if not items:
             continue
         chosen = max(items, key=_score)

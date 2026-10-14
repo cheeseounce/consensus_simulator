@@ -10,6 +10,7 @@ project_root = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(project_root))
 
 from core.config import NetworkCondition, SimulatorConfig
+from core.correctness import proposal_values, CONTRACT_VERSION
 from core.simulator import Simulator
 from evaluation.dynamic_engine import DynamicEvaluationEngine, RuntimeMetricCollector
 from mod_system.mod_loader import mod_loader
@@ -28,6 +29,7 @@ class ModEvaluator:
         return SimulatorConfig(
             num_nodes=5,
             max_simulation_time=5_000,
+            decision_observation_ms=300,
             enable_detailed_logging=False,
             network_condition=NetworkCondition(
                 min_latency=10,
@@ -60,12 +62,13 @@ class ModEvaluator:
                 config = deepcopy(self.config)
                 config.random_seed += run_index
                 config.num_malicious_nodes = 1 if malicious_mod_id else 0
+                proposals = proposal_values(config.random_seed, config.num_nodes)
                 baseline = None
                 if malicious_mod_id:
                     baseline_config = deepcopy(config)
                     baseline_config.num_malicious_nodes = 0
                     baseline_simulator = Simulator(baseline_config)
-                    baseline_simulator.setup_nodes(["Value A"] * 3 + ["Value B"] * 2)
+                    baseline_simulator.setup_nodes(proposals)
                     baseline = baseline_simulator.run()
                 red = RedAgent(config.attack_goal) if malicious_mod_id else None
                 blue = None
@@ -73,7 +76,7 @@ class ModEvaluator:
                     blue = BlueDefenseAgent(defense_profile, malicious_node_ids={0})
                 collector = RuntimeMetricCollector()
                 simulator = Simulator(config, blue_agent=blue, red_agent=red, metrics_collector=collector)
-                simulator.setup_nodes(["Value A"] * 3 + ["Value B"] * 2)
+                simulator.setup_nodes(proposals)
                 result = simulator.run()
                 if baseline:
                     latency_degraded = bool(
@@ -96,6 +99,7 @@ class ModEvaluator:
                 if baseline:
                     payload["baseline_latency_ms"] = baseline.consensus_latency_ms
                     payload["baseline_messages"] = baseline.total_messages_sent
+                    payload["baseline_correctness_passed"] = baseline.correctness_passed and baseline.consensus_reached
                 runs.append(payload)
             except Exception as exc:
                 runs.append({"run": run_index, "success": False, "error": str(exc)})
@@ -116,6 +120,12 @@ class ModEvaluator:
             "attack_success_rate": self._rate(successful, "attack_success", num_runs),
             "detection_rate": self._rate(successful, "defense_detected", num_runs),
             "execution_success_rate": round(len(successful) / num_runs, 3) if num_runs else 0.0,
+            "correctness_passed": bool(num_runs) and len(successful) == num_runs and all(
+                item["correctness_passed"] and (item.get("baseline_correctness_passed", False)
+                                               if malicious_mod_id else item["consensus_reached"] and item["agreement_rate"] == 1.0)
+                for item in successful
+            ),
+            "correctness_contract_version": CONTRACT_VERSION,
         }
 
     @staticmethod
@@ -152,8 +162,11 @@ class ModEvaluator:
     def generate_ranking(results: List[Dict]) -> Dict:
         consensus_scores: Dict[str, List[float]] = defaultdict(list)
         malicious_scores: Dict[str, List[float]] = defaultdict(list)
+        invalid_consensus = {result["consensus_mod"] for result in results
+                             if result.get("correctness_passed") is not True}
         for result in results:
-            consensus_scores[result["consensus_mod"]].append(float(result["score"]))
+            if result["consensus_mod"] not in invalid_consensus:
+                consensus_scores[result["consensus_mod"]].append(float(result["score"]))
             if result.get("malicious_mod"):
                 malicious_scores[result["malicious_mod"]].append(float(result["attacker_score"]))
 

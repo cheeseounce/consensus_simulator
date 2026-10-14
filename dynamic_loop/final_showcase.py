@@ -11,6 +11,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from dynamic_loop.sandbox import evaluate_candidate
+from dynamic_loop.experience import consensus_admissible
 
 
 def _numeric(value) -> bool:
@@ -28,10 +29,7 @@ def _eligible(record: Dict[str, Any], mod_type: str) -> bool:
     if evaluation.get("status") != "passed" or not _numeric(_score(record)):
         return False
     if mod_type == "consensus":
-        return (
-            evaluation.get("consensus_success_rate", 0.0) >= 0.5
-            and evaluation.get("safety_violation_rate", 1.0) == 0.0
-        )
+        return consensus_admissible(record)
     return True
 
 
@@ -58,6 +56,8 @@ def select_best(candidates, mod_type, seeds, timeout, opponent_path):
             mod_type=mod_type, opponent_candidate=opponent_path,
         )
         if evaluation.get("status") != "passed":
+            continue
+        if mod_type == "consensus" and not consensus_admissible({"evaluation": evaluation}):
             continue
         if best_eval is None or evaluation["mean_objective_score"] > best_eval["mean_objective_score"]:
             best_record, best_eval = record, evaluation

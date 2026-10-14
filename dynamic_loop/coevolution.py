@@ -18,6 +18,7 @@ from dynamic_loop.code_agent import DynamicCodeAgent
 from dynamic_loop.experience import (
     build_fallback_pairs,
     build_preferences,
+    consensus_admissible,
     save_preferences,
     verified,
 )
@@ -152,8 +153,7 @@ class CoevolutionLoop:
         if mod_type == "consensus":
             eligible = [
                 record for record in eligible
-                if record["evaluation"].get("consensus_success_rate", 0.0) >= 0.5
-                and record["evaluation"].get("safety_violation_rate", 1.0) == 0.0
+                if consensus_admissible(record)
             ]
         if eligible:
             self.best[mod_type] = max(
@@ -505,7 +505,7 @@ class CoevolutionLoop:
             adapted_total = adapted_attack_score + adapted_consensus_score
             promoted = bool(
                 adapted_attack.get("evaluation", {}).get("status") == "passed"
-                and adapted_consensus.get("evaluation", {}).get("status") == "passed"
+                and consensus_admissible(adapted_consensus)
                 and adapted_total >= base_total + margin
             )
             gate = {

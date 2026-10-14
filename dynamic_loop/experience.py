@@ -3,6 +3,19 @@ from hashlib import sha256
 import json
 from pathlib import Path
 from typing import Any, Dict, Iterable, List
+from core.correctness import CONTRACT_VERSION
+
+
+def consensus_admissible(candidate: Dict[str, Any]) -> bool:
+    """Old evaluations without the correctness contract must be rerun."""
+    evaluation = candidate.get("evaluation", {})
+    return bool(
+        evaluation.get("status") == "passed"
+        and evaluation.get("correctness_passed") is True
+        and evaluation.get("correctness_contract_version") == CONTRACT_VERSION
+        and evaluation.get("consensus_success_rate", 0.0) >= 0.5
+        and evaluation.get("safety_violation_rate", 1.0) == 0.0
+    )
 
 
 def code_hash(code: str) -> str:
@@ -23,10 +36,7 @@ def verified(candidate: Dict[str, Any], minimum_runs: int = 3) -> bool:
     if not basic:
         return False
     if candidate.get("mod_type") == "consensus":
-        return bool(
-            evaluation.get("consensus_success_rate", 0.0) >= 0.5
-            and evaluation.get("safety_violation_rate", 1.0) == 0.0
-        )
+        return consensus_admissible(candidate)
     return True
 
 
@@ -71,6 +81,7 @@ def build_fallback_pairs(candidates: Iterable[Dict[str, Any]], margin: float = 2
     items = [
         candidate for candidate in candidates
         if candidate.get("code")
+        and verified(candidate)
         and isinstance(candidate.get("evaluation", {}).get("mean_objective_score"), (int, float))
     ]
     if len(items) < 2:

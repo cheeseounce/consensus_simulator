@@ -49,6 +49,8 @@ class DynamicEvaluationEngine:
         else:
             detection, response = 10.0, 5.0
         defender_score = round(reliability + safety + latency + efficiency + detection + response, 3)
+        if result.safety_violation or not result.correctness_passed:
+            defender_score = 0.0
 
         disruption = 50.0 if result.attack_success else 0.0
         safety_impact = 20.0 if result.safety_violation else 0.0
