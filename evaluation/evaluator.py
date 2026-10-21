@@ -13,6 +13,7 @@ from core.config import NetworkCondition, SimulatorConfig
 from core.correctness import proposal_values, CONTRACT_VERSION
 from core.simulator import Simulator
 from evaluation.dynamic_engine import DynamicEvaluationEngine, RuntimeMetricCollector
+from evaluation.comparison import compare_with_baseline
 from mod_system.mod_loader import mod_loader
 from security.attack_chain import RedAgent
 from security.blue_agent import BlueDefenseAgent
@@ -79,16 +80,7 @@ class ModEvaluator:
                 simulator.setup_nodes(proposals)
                 result = simulator.run()
                 if baseline:
-                    latency_degraded = bool(
-                        baseline.consensus_latency_ms >= 0
-                        and result.consensus_latency_ms >= 0
-                        and result.consensus_latency_ms - baseline.consensus_latency_ms >= 250
-                        and result.consensus_latency_ms >= baseline.consensus_latency_ms * 1.5
-                    )
-                    result.attack_success = bool(
-                        not result.consensus_reached or result.safety_violation or latency_degraded
-                    )
-                    result.reward = Simulator._calculate_reward(result)
+                    compare_with_baseline(result, baseline)
                 evaluation = self.engine.evaluate(result)
                 payload = result.to_dict()
                 payload.pop("timeline", None)

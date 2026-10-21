@@ -90,6 +90,15 @@ uv run python main.py interactive
 # 本地红蓝持续博弈
 uv run python run_experiment.py --rounds 10 --seed 42
 
+# 无需 LLM 或 GPU：搜索防御参数并在独立种子上验证
+uv run python pipeline.py optimize --seed 42
+
+# 使用验证后的固定策略运行；单独保存记忆，便于与原策略比较
+uv run python pipeline.py local --rounds 12 --seed 42 \
+  --strategy-file evaluation_results/policy_optimization.json --defense-profile optimized \
+  --repository knowledge/optimized_strategy_repository.json \
+  --output evaluation_results/optimized_evolution_summary.json
+
 # 跨平台分阶段流水线
 uv run python pipeline.py local --rounds 6
 uv run python pipeline.py evaluate
@@ -99,6 +108,18 @@ uv run python pipeline.py train --dry-run
 # 生成报告
 uv run python scripts/generate_report.py
 ```
+
+`optimize` 只运行规则策略和 CPU 仿真。它在 adaptive、balanced、strict 及 adaptive
+阈值邻域中搜索；所有候选使用相同的随机输入、种子、三组拓扑/传播配置，以及正常流量和四类攻击。
+无攻击基线按种子和网络配置缓存复用。默认搜索种子为 `seed`、`seed+1`，验证种子为
+`seed+10000`、`seed+10001`；先选出一个候选，再做独立验证，不根据验证结果反复挑选。
+
+晋升要求正确性通过、逐场景共识不退步、无新增攻击成功、正常场景无新增共识失败或误报、总误报不增加，
+且平均奖励提高。没有候选通过时保留 adaptive，并在报告中记录拒绝原因。
+`evaluation_results/policy_optimization.json` 包含参数、每个场景的指标、验证门控和可直接加载的
+`optimized` 配置。显式传入 `--strategy-file` 后，规则模式保持文件中的参数，避免历史蒸馏规则覆盖验证结果。
+这些结果只覆盖当前单值 Paxos 和内置攻击，不能视为其他协议或真实网络上的效果保证。
+无攻击基线未能完成正确共识的场景单独标记，不计入搜索报告中的攻击成功率分母。
 
 ## 本地 LLM 红蓝闭环
 

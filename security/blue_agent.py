@@ -136,7 +136,7 @@ class BlueDefenseAgent:
                 # A previously normal proposer may legitimately jump above a
                 # poisoned promise during protocol recovery. Do not let that
                 # recovery ballot raise the global normal baseline.
-                pass
+                self.seen_prepares.add((sender, proposal))
             elif abnormal:
                 reasons.append("abnormal_proposal_jump")
             elif abnormal_initial:

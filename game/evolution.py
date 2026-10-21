@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional
 
 from core.config import NetworkCondition, PropagationModel, SimulatorConfig, TopologyType
 from core.simulator import Simulator
+from evaluation.comparison import compare_with_baseline
 from mod_system.mod_loader import mod_loader
 from security.attack_chain import AttackIntentParser, RedAgent
 from security.blue_agent import BlueDefenseAgent
@@ -76,6 +77,8 @@ class RedBlueEvolution:
         epsilon: float = 0.2,
         llm_client=None,
         llm_max_defense_calls: int = 1,
+        strategy_file: Optional[str] = None,
+        defense_profile: Optional[str] = None,
     ):
         if (
             isinstance(llm_max_defense_calls, bool)
@@ -84,6 +87,9 @@ class RedBlueEvolution:
         ):
             raise ValueError("llm_max_defense_calls must be a non-negative integer")
         self.seed = seed
+        self.strategy_file = strategy_file
+        if strategy_file and not Path(strategy_file).is_file():
+            raise FileNotFoundError(strategy_file)
         self.repository = StrategyRepository(repository_path)
         self.llm_client = llm_client
         self.llm_max_defense_calls = llm_max_defense_calls
@@ -100,7 +106,11 @@ class RedBlueEvolution:
             (int(episode.get("round", -1)) for episode in self.repository.data.get("episodes", [])),
             default=-1,
         )
-        self.bandit = EpsilonGreedyBandit(["monitor_only", "balanced", "adaptive", "strict"], epsilon, seed)
+        profiles = [defense_profile] if defense_profile else ["monitor_only", "balanced", "adaptive", "strict"]
+        # Validate externally selected policies before starting any simulation.
+        for profile in profiles:
+            BlueDefenseAgent(profile, strategy_file=strategy_file)
+        self.bandit = EpsilonGreedyBandit(profiles, epsilon, seed)
         self.red_bandit = EpsilonGreedyBandit(DEFAULT_ATTACK_GOALS, epsilon, seed + 1)
         self.distiller = RuleDistiller()
         self.policy_overrides: Dict[str, Dict[str, Any]] = {}
@@ -251,10 +261,10 @@ class RedBlueEvolution:
             if generation and self.llm_client is None:
                 red.mutate(generation)
             blue = BlueDefenseAgent(
-                profile, malicious_node_ids={0}, advisor=self.llm_advisor,
+                profile, strategy_file=self.strategy_file, malicious_node_ids={0}, advisor=self.llm_advisor,
                 max_advisor_calls=self.llm_max_defense_calls,
             )
-            if profile in self.policy_overrides:
+            if not self.strategy_file and profile in self.policy_overrides:
                 blue.policy.update(self.policy_overrides[profile])
             if self.llm_client is not None:
                 blue.policy.update(self.llm_policy_overrides)
@@ -270,16 +280,7 @@ class RedBlueEvolution:
             simulator = Simulator(config, blue_agent=blue, red_agent=red)
             simulator.setup_nodes(proposals)
             result = simulator.run()
-            latency_degraded = bool(
-                baseline.consensus_latency_ms >= 0
-                and result.consensus_latency_ms >= 0
-                and result.consensus_latency_ms - baseline.consensus_latency_ms >= 250
-                and result.consensus_latency_ms >= baseline.consensus_latency_ms * 1.5
-            )
-            result.attack_success = bool(
-                not result.consensus_reached or result.safety_violation or latency_degraded
-            )
-            result.reward = Simulator._calculate_reward(result)
+            compare_with_baseline(result, baseline)
             payload = result.to_dict()
             payload.pop("timeline", None)
             payload["round"] = round_index
@@ -288,6 +289,7 @@ class RedBlueEvolution:
             payload["baseline_latency_ms"] = baseline.consensus_latency_ms
             payload["baseline_messages"] = baseline.total_messages_sent
             payload["strategy_source"] = "llm" if self.llm_client is not None else "rules"
+            payload["initial_blue_policy"] = initial_blue_policy
             if self.llm_client is not None:
                 outcome = {key: deepcopy(payload[key]) for key in (
                     "round", "attack_goal", "defense_profile", "consensus_reached",
@@ -346,7 +348,7 @@ class RedBlueEvolution:
             episode = self.repository.record_episode(red_strategy, blue_strategy, payload, round_index)
             payload["red_novelty"] = episode["red_novelty"]
             payload["blue_novelty"] = episode["blue_novelty"]
-            rule = self.distiller.distill(payload, blue.policy) if self.llm_client is None else None
+            rule = self.distiller.distill(payload, blue.policy) if self.llm_client is None and not self.strategy_file else None
             if rule:
                 self.policy_overrides.setdefault(profile, {}).update(rule["changes"])
                 self.repository.add_distilled_rule({"profile": profile, **rule})
