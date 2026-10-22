@@ -79,10 +79,14 @@ class WithdrawingPaxos(PaxosConsensusMod):
 
 
 def candidate(candidate_id, score, valid=True):
+    from dynamic_loop.experience import code_hash
+    code = f"# {candidate_id}"
     return {
         "candidate_id": candidate_id, "mod_type": "consensus",
         "static_validated": True, "code": f"# {candidate_id}", "path": "probe.py",
         "prompt_id": "shared", "training_prompt": "shared",
+        "generation": {"protocol": "json_module_v1", "system": "generate module",
+                       "user": "shared", "completion": code, "code_sha256": code_hash(code)},
         "evaluation": {
             "status": "passed", "execution_success_rate": 1.0,
             "mean_objective_score": score, "consensus_success_rate": 1.0,

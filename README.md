@@ -211,8 +211,32 @@ python -B pipeline.py dynamic --cycles 2 --candidates 3 --revisions 2 --train
 1. **生成候选代码**：LLM 不写整份模板，而是写核心 `step()` 机制；项目补齐导入、类、元数据和必需方法，再做静态校验。
 2. **在线重规划**：把当前最优候选的源码和实测结果交回 LLM，生成同一提示下的多个修订候选并再次验证。
 3. **固定尺子验证**：攻击候选始终对固定 Paxos 评估，共识候选始终对固定 dos_attack 评估，避免“对手变弱导致分数虚高”。
-4. **偏好数据与 DPO**：优先使用同提示偏好对；不足时回退到“最佳实测代码 vs 最差可执行代码”，并保留来源、分数和哈希。
-5. **门控晋升**：DPO 适配器只有在留出种子上超过阈值才写入 `configs/active_dynamic_adapter.json`，下次运行自动加载。
+4. **偏好数据与 DPO**：保存实际 system/user 提示、原始回答和对应可执行代码哈希。仅将相同提示、回答协议、评估种子与对手下的已验证回答配对；方法体提示对应方法体回答，不用拼装后的完整模块替代。样本不足时不再跨提示凑对。
+5. **门控晋升**：先确认基模型在至少三个独立留出种子上的生成和评估均有效，再启动训练。训练前后使用相同提示和对手，红蓝任一侧得分退步都会拒绝晋升；总分达到阈值后才写入 `configs/active_dynamic_adapter.json`。
+
+代码提取、语法或静态校验失败时允许模型修复一次，修复提示包含原回答和具体错误；
+每次接受或拒绝单独留痕。推理调用失败直接报错，不用规则代码替代。
+动态 DPO 数据清单使用 `format_version: 2`。历史样本若缺少真实提示/回答记录，需要重新生成，
+不能仅给旧清单补版本号；训练前会核对数据哈希、样本数量和回答来源哈希。
+
+默认直接 DPO 训练使用模型聊天模板保留 system/user/assistant 边界，只计算回答部分的损失，
+并在加载 GPU 权重前检查两个完整回答的长度。默认上限为 4096 token，超长时明确报错，
+不截断偏好差异。可通过动态流程的 `--train-max-length` 或训练脚本的 `--max-length` 调整。
+直接训练禁用 dropout，减少策略与冻结参考模型比较时的随机扰动。
+可选 LLaMA-Factory CLI 后端仍由其预处理流程管理分词和长度，需要另行核验实际截断行为。
+
+无需模型权重也能检查生成修复、样本配对、聊天边界、晋升拒绝和训练命令衔接：
+
+```bash
+uv run python -m unittest discover -s tests -p 'test_llm_training_flow.py' -v
+# 已有新版真实数据时，只做结构和清单检查，不加载 tokenizer 或模型
+uv run python training/train_dynamic.py --model models/Qwen2.5-Coder-1.5B-Instruct \
+  --dataset dynamic_coevolution_dpo --dataset-file training/data/dynamic_coevolution_dpo.jsonl \
+  --output training/output/preflight --dry-run
+```
+
+离线测试使用明确的模拟回答与测试分数，并执行真实共识仿真沙箱。
+它们验证程序流程，不代表模型生成质量、训练收敛或攻防效果已经提升。
 
 关键产物：
 

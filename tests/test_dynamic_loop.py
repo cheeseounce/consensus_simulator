@@ -64,6 +64,8 @@ def verified_candidate(candidate_id, prompt_id, training_prompt, score, code):
         "prompt_id": prompt_id,
         "training_prompt": training_prompt,
         "code": code,
+        "generation": {"protocol": "json_module_v1", "system": "generate module",
+                       "user": training_prompt, "completion": code, "code_sha256": code_hash(code)},
         "evaluation": {
             "status": "passed",
             "execution_success_rate": 1.0,

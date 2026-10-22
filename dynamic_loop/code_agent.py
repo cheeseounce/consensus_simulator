@@ -3,9 +3,11 @@ from copy import deepcopy
 import json
 from pathlib import Path
 import re
+from textwrap import dedent
 from typing import Any, Dict
 
 from llm_generator.validator import normalize_mod_id, validate_mod_code
+from dynamic_loop.experience import code_hash
 
 
 class DynamicCodeAgent:
@@ -146,7 +148,7 @@ class DynamicCodeAgent:
     def _extract_code(text: str):
         fence = re.search(r"```(?:python|py)?\s*\n(.*?)```", text, re.DOTALL | re.IGNORECASE)
         if fence:
-            code = fence.group(1).strip()
+            code = dedent(fence.group(1)).strip()
             prefix = text[:fence.start()]
         else:
             match = re.search(r"(?m)^(from |import |class |@)", text)
@@ -459,11 +461,12 @@ __BODY__
         return template.replace("__MOD_ID__", candidate_id).replace("__BODY__", indented)
 
     @staticmethod
-    def _repair_user_prompt(user_prompt: str, error: Exception) -> str:
+    def _repair_user_prompt(user_prompt: str, error: Exception, previous: str) -> str:
         return (
             user_prompt
             + "\n\nYOUR PREVIOUS RESPONSE WAS INVALID: "
             + str(error)
+            + "\nPREVIOUS_RESPONSE:\n" + previous[:16000]
             + "\nReturn only a RATIONALE line and one fenced Python code block. "
               "Do not return JSON and do not repeat the task."
         )
@@ -472,58 +475,84 @@ __BODY__
                   candidate_id: str, extra: Dict[str, Any] = None) -> Dict[str, Any]:
         record = {
             "goal": goal, "candidate_id": candidate_id, "request": deepcopy(request),
-            "output": None, "validated": False, **(extra or {}),
+            "output": None, "validated": False, "attempts": [], **(extra or {}),
         }
         self.records.append(record)
         text_protocol = callable(getattr(self.client, "complete_text", None))
+        system_prompt = system
+        user_prompt = json.dumps(request, ensure_ascii=False)
+        if text_protocol:
+            system_prompt += (
+                " Return a short RATIONALE line and exactly one fenced Python code block "
+                "containing only the body of the requested step method. Do not return JSON, "
+                "do not define a class, do not include imports, and do not repeat the task."
+            )
+            user_prompt = self._render_body_prompt(request)
+        original_user = user_prompt
         try:
-            if text_protocol:
-                system_prompt = (
-                    system
-                    + " Return a short RATIONALE line and exactly one fenced Python code block "
-                      "containing only the body of the requested step method. Do not return JSON, "
-                      "do not define a class, do not include imports, and do not repeat the task."
-                )
-                user_prompt = self._render_body_prompt(request)
-                raw = self.client.complete_text(system_prompt, user_prompt)
-                record["raw_text"] = raw
+            # Retry validation failures once, including syntax and AST rejection.
+            # Inference/transport errors propagate immediately without another call.
+            for attempt in range(2):
+                audit = {"attempt": attempt + 1, "system": system_prompt,
+                         "user": user_prompt, "validated": False}
+                record["attempts"].append(audit)
+                if text_protocol:
+                    raw = self.client.complete_text(system_prompt, user_prompt)
+                else:
+                    payload = self.client.complete_json(system_prompt, user_prompt)
+                    raw = json.dumps(payload, ensure_ascii=False)
+                audit["raw_response"] = raw
                 try:
-                    rationale, body = self._extract_code(raw)
-                except Exception as exc:
-                    repaired = self.client.complete_text(
-                        system_prompt, self._repair_user_prompt(user_prompt, exc)
-                    )
-                    record["raw_text_repair"] = repaired
-                    rationale, body = self._extract_code(repaired)
-                code = self._assemble_module(candidate_id, body)
-                record["output"] = {"rationale": rationale, "code": code}
-                prompt_value = user_prompt
-            else:
-                payload = self.client.complete_json(system, json.dumps(request, ensure_ascii=False))
-                record["output"] = deepcopy(payload)
-                if set(payload) != {"rationale", "code"}:
-                    raise ValueError("response must contain exactly rationale and code")
-                if not isinstance(payload["rationale"], str) or not payload["rationale"].strip():
-                    raise ValueError("rationale must be nonempty text")
-                if not isinstance(payload["code"], str):
-                    raise ValueError("code must be text")
-                rationale, code = payload["rationale"], payload["code"]
-                prompt_value = request
-            code = normalize_mod_id(code, candidate_id)
-            validate_mod_code(code, self.mod_type, candidate_id)
-            record.update(validated=True, normalized_code=code, prompt=prompt_value)
-            if callable(getattr(self.client, "record_validation", None)):
-                record["client_call_id"] = self.client.record_validation("dynamic_code_agent", True)
-            return {
-                "candidate_id": candidate_id, "goal": goal, "rationale": rationale,
-                "code": code, "request": prompt_value,
-            }
+                    if text_protocol:
+                        rationale, body = self._extract_code(raw)
+                        code = self._assemble_module(candidate_id, body)
+                    else:
+                        if not isinstance(payload, dict) or set(payload) != {"rationale", "code"}:
+                            raise ValueError("response must contain exactly rationale and code")
+                        if not isinstance(payload["rationale"], str) or not payload["rationale"].strip():
+                            raise ValueError("rationale must be nonempty text")
+                        if not isinstance(payload["code"], str):
+                            raise ValueError("code must be text")
+                        rationale, code = payload["rationale"], payload["code"]
+                    code = normalize_mod_id(code, candidate_id)
+                    validate_mod_code(code, self.mod_type, candidate_id)
+                except ValueError as exc:
+                    audit["error"] = str(exc)
+                    if callable(getattr(self.client, "record_validation", None)):
+                        audit["client_call_id"] = self.client.record_validation(
+                            "dynamic_code_agent", False, str(exc)
+                        )
+                    if attempt == 1:
+                        raise
+                    if text_protocol:
+                        user_prompt = self._repair_user_prompt(original_user, exc, raw)
+                    else:
+                        user_prompt = json.dumps({**request, "previous_invalid_response": payload,
+                                                  "validation_error": str(exc)}, ensure_ascii=False)
+                    continue
+                audit["validated"] = True
+                if callable(getattr(self.client, "record_validation", None)):
+                    audit["client_call_id"] = self.client.record_validation("dynamic_code_agent", True)
+                # Preserve the actual accepted model interaction, before assembly
+                # and ID normalization. DPO must learn the same response protocol.
+                trace = getattr(self.client, "records", [])
+                last = trace[-1] if trace and trace[-1].get("success") else {}
+                generation = {
+                    "protocol": "text_body_v1" if text_protocol else "json_module_v1",
+                    "system": last.get("system", system_prompt),
+                    "user": last.get("user", user_prompt),
+                    "completion": last.get("raw_response", raw),
+                }
+                generation["code_sha256"] = code_hash(code)
+                for key in ("run_id", "call_id"):
+                    if key in last:
+                        generation[key] = last[key]
+                record.update(validated=True, normalized_code=code, prompt=user_prompt,
+                              output={"rationale": rationale, "code": code}, generation=generation)
+                return {"candidate_id": candidate_id, "goal": goal, "rationale": rationale,
+                        "code": code, "request": user_prompt, "generation": generation}
         except Exception as exc:
             record["error"] = str(exc)
-            if callable(getattr(self.client, "record_validation", None)):
-                record["client_call_id"] = self.client.record_validation(
-                    "dynamic_code_agent", False, str(exc)
-                )
             raise
 
     def propose(self, goal: str, candidate_id: str, evidence: Dict[str, Any],

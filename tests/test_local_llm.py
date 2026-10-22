@@ -6,6 +6,7 @@ import unittest
 
 from security.local_llm import LLaMAFactoryClient, parse_json_object
 from security.llm_adapters import LLMDefenseAdvisor
+from dynamic_loop.code_agent import DynamicCodeAgent
 
 
 class FakeTokenizer:
@@ -24,6 +25,20 @@ class FakeChat:
 
 
 class LocalLLMTests(unittest.TestCase):
+    def test_text_repairs_have_separate_audit_and_cannot_pollute_json_sft_export(self):
+        with tempfile.TemporaryDirectory() as directory:
+            model = Path(directory)
+            (model / "config.json").write_text("{}", encoding="utf-8")
+            client = LLaMAFactoryClient({"model_name_or_path": directory}, str(model / "trace.jsonl"))
+            client._chat_model = FakeChat(["```python\nif broken\n```", "```python\nreturn\n```"])
+            proposal = DynamicCodeAgent(client).propose("offline", "dyn_attack_audit", {})
+            self.assertEqual(proposal["generation"]["user"], client.records[-1]["user"])
+            self.assertEqual(client.summary()["text_successful_calls"], 2)
+            self.assertEqual(client.summary()["json_successful_calls"], 0)
+            self.assertEqual(client.summary()["schema_rejected_calls"], 1)
+            self.assertEqual(client.summary()["schema_validated_calls"], 1)
+            self.assertEqual(client.export_instruction_data(str(model / "instructions.jsonl")), 0)
+
     def test_json_protocol_is_not_executable_and_requires_an_object(self):
         self.assertEqual(parse_json_object('```json\n{"ok": true}\n```'), {"ok": True})
         for value in ("[1, 2]", "{'ok': True}", "__import__('os')", '```json\n{"ok": true}'):

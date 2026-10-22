@@ -2,7 +2,6 @@
 import argparse
 from copy import deepcopy
 from datetime import datetime, timezone
-from hashlib import sha256
 import json
 from pathlib import Path
 import subprocess
@@ -15,8 +14,9 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from dynamic_loop.code_agent import DynamicCodeAgent
-from dynamic_loop.experience import build_preferences, save_preferences, verified
+from dynamic_loop.experience import build_preferences, save_preferences, verified, training_fields, finite_number
 from dynamic_loop.sandbox import evaluate_candidate
+from dynamic_loop.promotion import compare_adapters, reference_errors, validate_holdout_seeds
 from security.local_llm import LLaMAFactoryClient
 
 
@@ -116,14 +116,8 @@ class DynamicLoop:
                       "replanning": False}
             try:
                 proposal = agent.propose(goal, candidate_id, evidence, group_mod_id=prompt_mod_id)
-                request = proposal["request"]
-                prompt_text = request if isinstance(request, str) else json.dumps(
-                    request, ensure_ascii=False, sort_keys=True
-                )
-                prompt_id = sha256(prompt_text.encode("utf-8")).hexdigest()[:16]
                 record.update(rationale=proposal["rationale"], code=proposal["code"],
-                              static_validated=True, prompt_id=prompt_id,
-                              training_prompt=prompt_text)
+                              static_validated=True, **training_fields(proposal))
                 candidate_dir = self.output / "candidates" / candidate_id
                 candidate_dir.mkdir(parents=True, exist_ok=True)
                 path = candidate_dir / f"{candidate_id}.py"
@@ -147,7 +141,7 @@ class DynamicLoop:
             record for record in batch
             if record.get("static_validated")
             and record.get("evaluation", {}).get("status") == "passed"
-            and isinstance(record["evaluation"].get("mean_objective_score"), (int, float))
+            and finite_number(record["evaluation"].get("mean_objective_score"))
         ]
         if not eligible:
             return []
@@ -164,14 +158,8 @@ class DynamicLoop:
             try:
                 proposal = agent.revise(goal, candidate_id, parent, evidence,
                                         group_mod_id=group_mod_id)
-                request = proposal["request"]
-                prompt_text = request if isinstance(request, str) else json.dumps(
-                    request, ensure_ascii=False, sort_keys=True
-                )
-                prompt_id = sha256(prompt_text.encode("utf-8")).hexdigest()[:16]
                 record.update(rationale=proposal["rationale"], code=proposal["code"],
-                              static_validated=True, prompt_id=prompt_id,
-                              training_prompt=prompt_text)
+                              static_validated=True, **training_fields(proposal))
                 candidate_dir = self.output / "candidates" / candidate_id
                 candidate_dir.mkdir(parents=True, exist_ok=True)
                 path = candidate_dir / f"{candidate_id}.py"
@@ -215,7 +203,9 @@ class DynamicLoop:
         )
         return state
 
-    def train_and_gate(self, pairs: List[Dict[str, Any]], holdout_seeds: List[int], margin: float):
+    def train_and_gate(self, pairs: List[Dict[str, Any]], holdout_seeds: List[int], margin: float,
+                       max_length: int = 4096):
+        validate_holdout_seeds(self.seeds, holdout_seeds, margin)
         if not pairs:
             raise RuntimeError("no verified same-context preference pairs; refusing to train")
         holdout_goal = "adapt an observed consensus-message attack across unseen seeds without sender spoofing"
@@ -225,11 +215,15 @@ class DynamicLoop:
         base = self._generate_group(base_agent, holdout_goal, 999, 1, holdout_evidence,
                                     "holdout_base", group_mod_id=holdout_group_mod_id,
                                     evaluation_seeds=holdout_seeds)[0]
+        errors = reference_errors({"malicious": base}, holdout_seeds)
+        if errors:
+            raise RuntimeError("invalid base holdout; refusing to train: " + ", ".join(errors))
         self.client.close()
         adapter = self.output / "adapter"
         subprocess.run([
             sys.executable, "-B", str(ROOT / "training/train_dynamic.py"),
             "--model", self.config["model_name_or_path"], "--output", str(adapter),
+            "--max-length", str(max_length),
         ], cwd=str(ROOT), check=True)
         adapted_config = deepcopy(self.config)
         adapted_config["adapter_name_or_path"] = str(adapter)
@@ -242,13 +236,8 @@ class DynamicLoop:
                 "holdout_adapted", group_mod_id=holdout_group_mod_id,
                 evaluation_seeds=holdout_seeds
             )[0]
-            base_score = base.get("evaluation", {}).get("mean_objective_score", float("-inf"))
-            adapted_score = adapted.get("evaluation", {}).get("mean_objective_score", float("-inf"))
-            promoted = bool(adapted.get("evaluation", {}).get("status") == "passed"
-                            and adapted_score >= base_score + margin)
-            gate = {"base": base, "adapted": adapted, "required_margin": margin,
-                    "observed_margin": round(adapted_score - base_score, 3), "promoted": promoted}
-            if promoted:
+            gate = compare_adapters({"malicious": base}, {"malicious": adapted}, holdout_seeds, margin)
+            if gate["promoted"]:
                 (ROOT / "configs/active_dynamic_adapter.json").write_text(
                     json.dumps({"adapter_name_or_path": str(adapter), "gate": gate},
                                ensure_ascii=False, indent=2), encoding="utf-8"
@@ -271,6 +260,7 @@ def main():
     parser.add_argument("--holdout-seeds", default="901,902,903")
     parser.add_argument("--timeout", type=int, default=30)
     parser.add_argument("--train", action="store_true")
+    parser.add_argument("--train-max-length", type=int, default=4096)
     parser.add_argument("--replan", action=argparse.BooleanOptionalAction, default=True,
                         help="Generate at least one revised candidate from measured evaluation each cycle")
     parser.add_argument("--revisions", type=int, default=1,
@@ -292,7 +282,7 @@ def main():
         pairs, manifest = loop.evolve(args.cycles, args.candidates)
         extra = {"preference_manifest": manifest, "training_requested": args.train}
         if args.train:
-            extra["promotion_gate"] = loop.train_and_gate(pairs, holdout, args.promotion_margin)
+            extra["promotion_gate"] = loop.train_and_gate(pairs, holdout, args.promotion_margin, args.train_max_length)
         state = loop._save_state("complete", extra)
         print(json.dumps({"status": state["status"], "candidates": len(loop.records),
                           "preference_pairs": manifest["pair_count"],
