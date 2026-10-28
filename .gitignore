@@ -2,6 +2,7 @@
 __pycache__/
 *.py[cod]
 .venv/
+.venv-*/
 venv/
 env/
 .pytest_cache/
@@ -36,3 +37,19 @@ Thumbs.db
 # Temporary runtime files
 *.log
 *.pid
+
+# Generated code, model weights, and experiment outputs
+/generated_mods/
+/dynamic_artifacts/
+/models/
+/training/output/
+/evaluation_results/
+/evaluation/results.json
+/evaluation/ranking.json
+/reports/
+/training/data/*.jsonl
+/training/data/*.manifest.json
+/training/data/preference_dataset.json
+/knowledge/*_repository.json
+/configs/active_dynamic_adapter.json
+/configs/*.local.json
