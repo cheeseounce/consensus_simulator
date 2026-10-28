@@ -26,16 +26,40 @@ def load_pairs(path: str):
     return rows
 
 
+def encode_pair(tokenizer, pair, max_length):
+    prompt = tokenizer(pair["prompt"], add_special_tokens=False).input_ids
+    prefix = ([tokenizer.bos_token_id] if tokenizer.bos_token_id is not None else []) + prompt
+    suffix = [tokenizer.eos_token_id] if tokenizer.eos_token_id is not None else []
+    encoded = []
+    for side in ("chosen", "rejected"):
+        answer = tokenizer(pair[side], add_special_tokens=False).input_ids
+        if not answer:
+            raise ValueError(f"{side} has no answer tokens")
+        ids = prefix + answer + suffix
+        if len(ids) > max_length:
+            raise ValueError(
+                f"{side} requires {len(ids)} tokens, exceeding max_length={max_length}; "
+                "increase --max-length or regenerate a shorter sample"
+            )
+        encoded.append({"input_ids": ids, "labels": [-100] * len(prefix) + answer + suffix})
+    if encoded[0]["input_ids"] == encoded[1]["input_ids"]:
+        raise ValueError("chosen and rejected tokenize to the same sequence")
+    return tuple(encoded)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", required=True)
     parser.add_argument("--dataset-file", required=True)
     parser.add_argument("--output", required=True)
-    parser.add_argument("--max-steps", type=int, default=1)
+    parser.add_argument("--max-steps", type=int, default=None)
+    parser.add_argument("--epochs", type=int, default=3)
     parser.add_argument("--learning-rate", type=float, default=1e-5)
     parser.add_argument("--beta", type=float, default=0.1)
-    parser.add_argument("--max-length", type=int, default=1024)
+    parser.add_argument("--max-length", type=int, default=8192)
     args = parser.parse_args()
+    if args.max_length < 32 or args.epochs < 1 or (args.max_steps is not None and args.max_steps < 1):
+        parser.error("max-length must be at least 32; epochs and max-steps must be positive")
 
     os.environ.setdefault("HF_HUB_OFFLINE", "1")
     os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
@@ -52,6 +76,22 @@ def main():
     )
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
+
+    # Validate every complete preference before allocating GPU model weights.
+    encoded_rows = []
+    lengths = []
+    for index, pair in enumerate(rows, 1):
+        try:
+            encoded = encode_pair(tokenizer, pair, args.max_length)
+        except ValueError as exc:
+            raise ValueError(f"DPO pair {index}: {exc}") from exc
+        encoded_rows.append(encoded)
+        lengths.append({side: len(item["input_ids"])
+                        for side, item in zip(("chosen", "rejected"), encoded)})
+    max_steps = args.max_steps if args.max_steps is not None else len(rows) * args.epochs
+    print(json.dumps({"pairs": len(rows), "max_steps": max_steps,
+                      "max_length": args.max_length, "sequence_lengths": lengths,
+                      "truncated": False}), flush=True)
 
     quantization = BitsAndBytesConfig(
         load_in_4bit=True,
@@ -80,17 +120,9 @@ def main():
     model = get_peft_model(model, lora)
     model.print_trainable_parameters()
 
-    def encode(prompt: str, answer: str):
-        prompt_ids = tokenizer(prompt, add_special_tokens=False).input_ids
-        answer_ids = tokenizer(answer, add_special_tokens=False).input_ids
-        prefix = [tokenizer.bos_token_id] if tokenizer.bos_token_id is not None else []
-        suffix = [tokenizer.eos_token_id] if tokenizer.eos_token_id is not None else []
-        ids = (prefix + prompt_ids + answer_ids + suffix)[: args.max_length]
-        labels = ([-100] * len(prefix + prompt_ids) + answer_ids + suffix)[: args.max_length]
-        if not any(label != -100 for label in labels):
-            raise RuntimeError("answer was truncated before any trainable token")
-        input_ids = torch.tensor([ids], device=model.device)
-        labels = torch.tensor([labels], device=model.device)
+    def tensors(encoded):
+        input_ids = torch.tensor([encoded["input_ids"]], device=model.device)
+        labels = torch.tensor([encoded["labels"]], device=model.device)
         attention = torch.ones_like(input_ids)
         return input_ids, attention, labels
 
@@ -113,10 +145,9 @@ def main():
     model.train()
     step = 0
     history = []
-    while step < args.max_steps:
-        pair = rows[step % len(rows)]
-        chosen = encode(pair["prompt"], pair["chosen"])
-        rejected = encode(pair["prompt"], pair["rejected"])
+    while step < max_steps:
+        pair_index = step % len(rows)
+        chosen, rejected = (tensors(side) for side in encoded_rows[pair_index])
 
         chosen_logp = completion_logp(model, *chosen)
         rejected_logp = completion_logp(model, *rejected)
@@ -136,6 +167,7 @@ def main():
         step += 1
         record = {
             "step": step,
+            "pair": pair_index + 1,
             "loss": float(loss.detach().cpu()),
             "chosen_logp": float(chosen_logp.detach().cpu()),
             "rejected_logp": float(rejected_logp.detach().cpu()),
@@ -155,7 +187,11 @@ def main():
         "adapter": str(output),
         "dataset_file": str(Path(args.dataset_file).resolve()),
         "pairs": len(rows),
-        "max_steps": args.max_steps,
+        "max_steps": max_steps,
+        "epochs": args.epochs,
+        "max_length": args.max_length,
+        "sequence_lengths": lengths,
+        "truncated": False,
         "beta": args.beta,
         "history": history,
         "backend": "transformers+peft+direct-dpo-loop",

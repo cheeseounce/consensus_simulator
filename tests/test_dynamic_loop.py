@@ -1,12 +1,14 @@
 import json
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 import unittest
 
 from dynamic_loop.code_agent import DynamicCodeAgent
 from dynamic_loop.experience import build_preferences, code_hash, save_preferences, verified
 from dynamic_loop.sandbox import evaluate_candidate
 from llm_generator.validator import validate_mod_code
+from training.train_dpo_direct import encode_pair
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -78,6 +80,29 @@ def verified_candidate(candidate_id, prompt_id, training_prompt, score, code):
 
 
 class DynamicLoopTests(unittest.TestCase):
+    def test_dpo_preserves_long_answers_and_masks_only_prompt(self):
+        class Tokenizer:
+            bos_token_id, eos_token_id = 1, 2
+
+            def __call__(self, text, **kwargs):
+                return SimpleNamespace(input_ids=list(map(ord, text)))
+
+        tokenizer = Tokenizer()
+        pair = {"prompt": "p" * 1100, "chosen": "a" * 1100 + "yes",
+                "rejected": "a" * 1100 + "no"}
+        chosen, rejected = encode_pair(tokenizer, pair, 4096)
+        for side, encoded in (("chosen", chosen), ("rejected", rejected)):
+            self.assertEqual(encoded["input_ids"],
+                             [1] + list(map(ord, pair["prompt"] + pair[side])) + [2])
+            self.assertEqual(encoded["labels"],
+                             [-100] * 1101 + list(map(ord, pair[side])) + [2])
+        self.assertNotEqual(chosen["input_ids"], rejected["input_ids"])
+        with self.assertRaisesRegex(ValueError, "chosen requires.*exceeding"):
+            encode_pair(tokenizer, pair, len(chosen["input_ids"]) - 1)
+        pair["rejected"] += "x" * 100
+        with self.assertRaisesRegex(ValueError, "rejected requires.*exceeding"):
+            encode_pair(tokenizer, pair, len(chosen["input_ids"]))
+
     def test_validator_accepts_normal_super_init(self):
         validate_mod_code(VALID_ATTACK_CODE, "malicious", "dyn_attack_x")
         reference = (ROOT / "mods" / "malicious" / "dos_attack_mod.py").read_text(encoding="utf-8")

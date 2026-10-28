@@ -25,14 +25,14 @@ def _llamafactory_cli():
 
 
 def training_command(model: str, output: str, dataset: str = "dynamic_malicious_dpo",
-                     max_steps: int = None):
+                     max_steps: int = None, max_length: int = 8192, epochs: int = 3):
     command = [
         "llamafactory-cli", "train", "--stage", "dpo", "--do_train",
         "--model_name_or_path", model, "--dataset_dir", "training/data", "--dataset", dataset,
         "--template", "qwen", "--finetuning_type", "lora", "--lora_target", "all",
-        "--quantization_bit", "4", "--output_dir", output, "--cutoff_len", "1024",
+        "--quantization_bit", "4", "--output_dir", output, "--cutoff_len", str(max_length),
         "--per_device_train_batch_size", "1", "--gradient_accumulation_steps", "1",
-        "--learning_rate", "1e-5", "--num_train_epochs", "1", "--val_size", "0",
+        "--learning_rate", "1e-5", "--num_train_epochs", str(epochs), "--val_size", "0",
         "--logging_steps", "1", "--save_steps", "20", "--fp16", "--gradient_checkpointing",
         "--overwrite_output_dir", "--preprocessing_num_workers", "1",
         "--dataloader_num_workers", "0", "--report_to", "none",
@@ -43,10 +43,11 @@ def training_command(model: str, output: str, dataset: str = "dynamic_malicious_
 
 
 def direct_training_command(model: str, output: str, dataset_file: str,
-                            max_steps: int = None):
+                            max_steps: int = None, max_length: int = 8192, epochs: int = 3):
     command = [
         sys.executable, "-B", str(Path(__file__).with_name("train_dpo_direct.py")),
         "--model", model, "--dataset-file", dataset_file, "--output", output,
+        "--max-length", str(max_length), "--epochs", str(epochs),
     ]
     if max_steps is not None:
         command.extend(["--max-steps", str(max_steps)])
@@ -60,18 +61,23 @@ def main():
     parser.add_argument("--dataset-file", default="training/data/dynamic_malicious_dpo.jsonl")
     parser.add_argument("--output", required=True)
     parser.add_argument("--max-steps", type=int, default=None)
+    parser.add_argument("--max-length", type=int, default=8192)
+    parser.add_argument("--epochs", type=int, default=3)
     parser.add_argument("--backend", choices=["direct", "llamafactory"], default="direct")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
+    if args.max_length < 32 or args.epochs < 1 or (args.max_steps is not None and args.max_steps < 1):
+        parser.error("max-length must be at least 32; epochs and max-steps must be positive")
     data = Path(args.dataset_file)
     if not data.exists() or not data.read_text(encoding="utf-8").strip():
         raise SystemExit("error: verified dynamic DPO dataset is missing or empty")
     if args.backend == "direct":
         command = direct_training_command(
-            args.model, args.output, str(data), args.max_steps
+            args.model, args.output, str(data), args.max_steps, args.max_length, args.epochs
         )
     else:
-        command = training_command(args.model, args.output, args.dataset, args.max_steps)
+        command = training_command(args.model, args.output, args.dataset, args.max_steps,
+                                   args.max_length, args.epochs)
     print(" ".join(command))
     if args.dry_run:
         return

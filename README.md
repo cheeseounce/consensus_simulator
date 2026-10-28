@@ -145,11 +145,16 @@ python -B pipeline.py dynamic --cycles 2 --candidates 3 --revisions 2
 ```
 
 启用 `--train` 后，会先自动构造“实测更好的代码 vs 实测更差的代码”偏好对，
-然后用本地 Qwen 1.5B 的 4-bit 权重和 LoRA 直接做一步 DPO 训练，并在留出种子上门控：
+然后用本地 Qwen 1.5B 的 4-bit 权重和 LoRA 做 DPO 训练，默认完整遍历全部偏好对三轮，再在留出种子上门控：
 
 ```powershell
 python -B pipeline.py dynamic --cycles 2 --candidates 3 --revisions 2 --train
 ```
+
+默认直接训练会在加载 GPU 权重前检查所有样本的完整提示与两个回答，长度上限为 8192 token；
+超过上限会明确报错，不会截断回答。单独运行 `training/train_dynamic.py` 时可用 `--max-length`
+调整上限、`--epochs` 调整遍历轮数，或用 `--max-steps` 显式限制优化步数。
+可选 LLaMA-Factory CLI 后端使用相同长度配置，其实际截断行为仍由该后端管理。
 
 每一轮执行：
 
