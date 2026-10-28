@@ -1,6 +1,6 @@
 # 部署和使用指南
 
-> 当前入口：先执行 `uv sync --locked`，再用 `uv run python main.py` 完整运行内置场景，或执行 `bash quick_test.sh` 进行完整检查。规则闭环使用 `uv run python pipeline.py local --rounds 6`，控制台使用 `uv run python platform_server.py`。LLM 流程需要另行配置模型及对应推理环境，当前本地后端要求 CUDA；详见 README。下文的裸 `python` 命令需在已激活的环境中运行，或改为 `uv run python`；旧目录示意以实际文件为准。
+> 当前推荐入口：`python pipeline.py local --rounds 6` 运行无外部依赖的本地闭环；`python platform_server.py` 启动控制台。只有进行 LLM 代码生成或 DPO 时才需要 `requirements-llm.txt`、PyTorch 和 LLaMA-Factory。旧目录示意仅供参考，以项目当前文件为准。
 
 本指南帮助您快速部署和使用共识算法模拟器。
 
@@ -16,18 +16,19 @@ cd consensus_simulator
 
 ### 2. 环境要求
 
-- Python 3.9 或更高版本（基础模拟）；LLM 环境另行满足所选推理依赖的版本要求
+- Python 3.8 或更高版本
 - 操作系统: Windows / Linux / macOS
 
 ### 3. 安装依赖
 
 ```bash
-# 按锁文件创建或同步 .venv
-uv sync --locked
+# (可选) 创建虚拟环境
+python -m venv venv
+source venv/bin/activate  # Linux/macOS
+# 或 venv\Scripts\activate  # Windows
 
-# 验证完整程序和单元测试
-uv run python main.py
-uv run python -m unittest discover -s tests -v
+# 安装依赖 (项目无外部依赖)
+pip install -r requirements.txt
 ```
 
 ### 4. 验证安装

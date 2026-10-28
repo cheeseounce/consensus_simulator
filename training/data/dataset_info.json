@@ -28,7 +28,6 @@
     "ranking": true,
     "formatting": "alpaca",
     "columns": {
-      "system": "system",
       "prompt": "instruction",
       "query": "input",
       "response": "output",
@@ -41,7 +40,6 @@
     "ranking": true,
     "formatting": "alpaca",
     "columns": {
-      "system": "system",
       "prompt": "instruction",
       "query": "input",
       "response": "output",

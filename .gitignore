@@ -2,9 +2,6 @@
 __pycache__/
 *.py[cod]
 .venv/
-.venv-*/
-.uv-cache/
-.cache/
 venv/
 env/
 .pytest_cache/
@@ -38,25 +35,4 @@ Thumbs.db
 
 # Temporary runtime files
 *.log
-*.log.*
 *.pid
-*.pid.lock
-*.tmp
-
-# Generated simulation, evaluation, and training artifacts
-/generated_mods/
-/dynamic_artifacts/
-/evaluation_results/
-/reports/
-/evaluation/results.json
-/evaluation/ranking.json
-/training/output/
-/models/
-/.state/
-/training/data/*.jsonl
-/training/data/*.manifest.json
-/knowledge/*_repository.json
-/configs/active_dynamic_adapter.json
-/configs/*.local.json
-
-# Keep pyproject.toml, uv.lock, .python-version, and cache/ds_*_config.json versioned.

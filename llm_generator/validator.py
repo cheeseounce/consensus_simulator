@@ -15,7 +15,7 @@ BANNED_IMPORTS = {
 BANNED_CALLS = {"eval", "exec", "compile", "open", "__import__", "input"}
 ALLOWED_IMPORTS = {
     "typing", "collections", "dataclasses", "math", "random",
-    "core.message", "core.values", "mod_system.mod_api",
+    "core.message", "mod_system.mod_api",
 }
 BANNED_ATTRIBUTES = {
     "system", "popen", "unlink", "rmtree", "remove", "rename", "replace",

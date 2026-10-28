@@ -1,6 +1,5 @@
 """Synchronous node wrapper for the event-driven simulator."""
 from typing import Any, Optional
-from copy import deepcopy
 
 from .config import SimulatorConfig
 from .message import Message
@@ -28,9 +27,6 @@ class Node:
         self.started_at_ms = 0
         self.completed_at_ms: Optional[int] = None
         self.processed_messages = 0
-        self.state_observer = None
-        self.has_decided = False
-        self.crashed = False
         # Kept for source compatibility with old callers.  The deterministic
         # engine no longer creates worker threads.
         self.thread = None
@@ -56,7 +52,6 @@ class Node:
         if not self.algorithm:
             raise RuntimeError(f"Node {self.node_id} has no algorithm")
         self.running = True
-        self.crashed = False
         if hasattr(self.algorithm, "set_current_time"):
             self.algorithm.set_current_time(current_time_ms)
         self.started_at_ms = current_time_ms
@@ -94,26 +89,18 @@ class Node:
                 self.final_value = "MALICIOUS_STOPPED"
                 self.completed_at_ms = current_time_ms
                 self.running = False
-        else:
-            decided = bool(self.algorithm.is_consensus_reached(self.node_id))
-            value = self.algorithm.get_final_value(self.node_id) if decided else None
-            if self.state_observer:
-                self.state_observer(self.node_id, decided, value, current_time_ms)
-            if not decided:
-                return
-            if not self.has_decided:
-                self.final_value = deepcopy(value)
+        elif self.algorithm.is_consensus_reached(self.node_id):
+            self.final_value = self.algorithm.get_final_value(self.node_id)
+            if self.completed_at_ms is None:
                 self.completed_at_ms = current_time_ms
-                self.has_decided = True
-            # Recording a decision and stopping protocol service are separate:
-            # some algorithms must still help peers learn the chosen value.
-            if not self.config.decision_observation_ms and not self.algorithm.should_continue_after_decision(self.node_id):
-                self.running = False
+            # A decided node still receives DECIDE messages harmlessly, but no
+            # further protocol processing is necessary.
+            self.running = False
 
     def mark_timeout(self, current_time_ms: int):
-        if not self.has_decided:
+        if self.final_value is None:
             self.final_value = "TIMEOUT"
-            self.completed_at_ms = current_time_ms
+        self.completed_at_ms = current_time_ms
         self.running = False
 
     def stop(self):

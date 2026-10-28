@@ -284,8 +284,7 @@ class LLaMAFactoryClient:
     def summary(self) -> Dict[str, Any]:
         return {
             "calls": len(self.records), "successful_calls": sum(r["success"] for r in self.records),
-            "json_successful_calls": sum(r["success"] and r.get("protocol") != "text" for r in self.records),
-            "text_successful_calls": sum(r["success"] and r.get("protocol") == "text" for r in self.records),
+            "json_successful_calls": sum(r["success"] for r in self.records),
             "schema_validated_calls": sum(r.get("schema_validated") is True for r in self.records),
             "schema_rejected_calls": sum(r.get("schema_validated") is False for r in self.records),
             "prompt_tokens": sum(r.get("prompt_tokens", 0) for r in self.records),
@@ -308,8 +307,7 @@ class LLaMAFactoryClient:
             "instruction": record["system"], "input": record["user"],
             "output": json.dumps(record["output"], ensure_ascii=False),
             "source_run_id": self.run_id, "source_call_id": record["call_id"],
-        } for record in self.records if record["success"] and record.get("schema_validated") is True
-           and "output" in record]
+        } for record in self.records if record["success"] and record.get("schema_validated") is True]
         target.write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in examples), encoding="utf-8")
         return len(examples)
 

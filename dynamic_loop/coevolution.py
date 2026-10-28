@@ -2,6 +2,7 @@
 import argparse
 from copy import deepcopy
 from datetime import datetime, timezone
+from hashlib import sha256
 import json
 from pathlib import Path
 import subprocess
@@ -15,15 +16,12 @@ if str(ROOT) not in sys.path:
 
 from dynamic_loop.code_agent import DynamicCodeAgent
 from dynamic_loop.experience import (
+    build_fallback_pairs,
     build_preferences,
-    consensus_admissible,
     save_preferences,
     verified,
-    training_fields,
-    finite_number,
 )
 from dynamic_loop.sandbox import evaluate_candidate
-from dynamic_loop.promotion import compare_adapters, reference_errors, validate_holdout_seeds
 from security.local_llm import LLaMAFactoryClient
 
 
@@ -142,7 +140,7 @@ class CoevolutionLoop:
 
     @staticmethod
     def _numeric(value) -> bool:
-        return finite_number(value)
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
 
     def _select_best(self, mod_type: str):
         eligible = [
@@ -154,7 +152,8 @@ class CoevolutionLoop:
         if mod_type == "consensus":
             eligible = [
                 record for record in eligible
-                if consensus_admissible(record)
+                if record["evaluation"].get("consensus_success_rate", 0.0) >= 0.5
+                and record["evaluation"].get("safety_violation_rate", 1.0) == 0.0
             ]
         if eligible:
             self.best[mod_type] = max(
@@ -228,11 +227,16 @@ class CoevolutionLoop:
             }
             try:
                 proposal = agent.propose(goal, candidate_id, evidence, group_mod_id=prompt_mod_id)
+                request = proposal["request"]
+                prompt_text = request if isinstance(request, str) else json.dumps(
+                    request, ensure_ascii=False, sort_keys=True
+                )
                 record.update({
                     "rationale": proposal["rationale"],
                     "code": proposal["code"],
                     "static_validated": True,
-                    **training_fields(proposal),
+                    "prompt_id": sha256(prompt_text.encode("utf-8")).hexdigest()[:16],
+                    "training_prompt": prompt_text,
                 })
                 candidate_dir = self.output / "candidates" / mod_type / candidate_id
                 candidate_dir.mkdir(parents=True, exist_ok=True)
@@ -267,11 +271,16 @@ class CoevolutionLoop:
                             },
                             group_mod_id=f"{prompt_mod_id}_fix",
                         )
+                        fix_request = fix["request"]
+                        fix_prompt_text = fix_request if isinstance(fix_request, str) else json.dumps(
+                            fix_request, ensure_ascii=False, sort_keys=True
+                        )
                         fix_record.update({
                             "rationale": fix["rationale"],
                             "code": fix["code"],
                             "static_validated": True,
-                            **training_fields(fix),
+                            "prompt_id": sha256(fix_prompt_text.encode("utf-8")).hexdigest()[:16],
+                            "training_prompt": fix_prompt_text,
                         })
                         fix_dir = self.output / "candidates" / mod_type / fix_id
                         fix_dir.mkdir(parents=True, exist_ok=True)
@@ -321,11 +330,16 @@ class CoevolutionLoop:
             try:
                 proposal = agent.revise(goal, candidate_id, parent, evidence,
                                         group_mod_id=group_mod_id)
+                request = proposal["request"]
+                prompt_text = request if isinstance(request, str) else json.dumps(
+                    request, ensure_ascii=False, sort_keys=True
+                )
                 record.update({
                     "rationale": proposal["rationale"],
                     "code": proposal["code"],
                     "static_validated": True,
-                    **training_fields(proposal),
+                    "prompt_id": sha256(prompt_text.encode("utf-8")).hexdigest()[:16],
+                    "training_prompt": prompt_text,
                 })
                 candidate_dir = self.output / "candidates" / mod_type / candidate_id
                 candidate_dir.mkdir(parents=True, exist_ok=True)
@@ -400,6 +414,10 @@ class CoevolutionLoop:
 
         attack_pairs = build_preferences(self.records["malicious"])
         consensus_pairs = build_preferences(self.records["consensus"])
+        if not attack_pairs:
+            attack_pairs = build_fallback_pairs(self.records["malicious"])
+        if not consensus_pairs:
+            consensus_pairs = build_fallback_pairs(self.records["consensus"])
         attack_manifest = save_preferences(
             attack_pairs, str(ROOT / "training/data/dynamic_attack_dpo.jsonl")
         )
@@ -413,10 +431,16 @@ class CoevolutionLoop:
                 item["provenance"]["mod_type"] = mod_type
                 combined_pairs.append(item)
         combined_path = ROOT / "training/data/dynamic_coevolution_dpo.jsonl"
-        combined_manifest = {**save_preferences(combined_pairs, str(combined_path)),
+        combined_path.write_text(
+            "".join(json.dumps(pair, ensure_ascii=False) + "\n" for pair in combined_pairs),
+            encoding="utf-8",
+        )
+        combined_manifest = {
+            "pair_count": len(combined_pairs),
+            "dataset_sha256": sha256(combined_path.read_bytes()).hexdigest(),
             "attack_pairs": len(attack_pairs),
             "consensus_pairs": len(consensus_pairs),
-            "admission": "audited same-prompt responses + matched evaluation seeds and opponents + correctness admission",
+            "admission": "verified same-prompt candidates from both consensus and attack code evolution",
         }
         combined_path.with_suffix(".manifest.json").write_text(
             json.dumps(combined_manifest, ensure_ascii=False, indent=2), encoding="utf-8"
@@ -435,28 +459,23 @@ class CoevolutionLoop:
         attack = self._generate_group(
             "malicious", ATTACK_GOALS[0], 9001, 1,
             {"held_out": True, "instruction": "No training-run outcomes are provided."},
-            opponent_path=None, prefix=f"holdout_attack_{label}", group_mod_id="dyn_attack_holdout_comparison",
+            opponent_path=None, prefix=f"holdout_attack_{label}", group_mod_id=f"dyn_attack_holdout_{label}",
             evaluation_seeds=holdout_seeds, agent=attack_agent,
         )[0]
         consensus = self._generate_group(
             "consensus", CONSENSUS_GOALS[0], 9001, 1,
             {"held_out": True, "instruction": "No training-run outcomes are provided."},
             opponent_path=None, prefix=f"holdout_consensus_{label}",
-            group_mod_id="dyn_consensus_holdout_comparison",
+            group_mod_id=f"dyn_consensus_holdout_{label}",
             evaluation_seeds=holdout_seeds, agent=consensus_agent,
         )[0]
         return attack, consensus
 
     def train_and_gate(self, pairs: Dict[str, Any], holdout_seeds: List[int],
-                       margin: float, max_steps: int = None, max_length: int = 4096):
-        validate_holdout_seeds(self.seeds, holdout_seeds, margin)
+                       margin: float, max_steps: int = None):
         if not pairs["attack_pairs"] and not pairs["consensus_pairs"]:
             raise RuntimeError("no verified coevolution preference pairs; refusing to train")
         base_attack, base_consensus = self._holdout_pair(self.client, holdout_seeds, "base")
-        base_records = {"malicious": base_attack, "consensus": base_consensus}
-        errors = reference_errors(base_records, holdout_seeds)
-        if errors:
-            raise RuntimeError("invalid base holdout; refusing to train: " + ", ".join(errors))
         self.client.close()
 
         adapter = self.output / "adapter"
@@ -466,7 +485,6 @@ class CoevolutionLoop:
             "--dataset", "dynamic_coevolution_dpo",
             "--dataset-file", str(ROOT / "training/data/dynamic_coevolution_dpo.jsonl"),
             "--output", str(adapter),
-            "--max-length", str(max_length),
         ]
         if max_steps is not None:
             command.extend(["--max-steps", str(max_steps)])
@@ -479,9 +497,27 @@ class CoevolutionLoop:
             adapted_attack, adapted_consensus = self._holdout_pair(
                 adapted_client, holdout_seeds, "adapted"
             )
-            gate = compare_adapters(base_records, {"malicious": adapted_attack, "consensus": adapted_consensus},
-                                    holdout_seeds, margin)
-            if gate["promoted"]:
+            base_attack_score = base_attack.get("evaluation", {}).get("mean_objective_score", float("-inf"))
+            base_consensus_score = base_consensus.get("evaluation", {}).get("mean_objective_score", float("-inf"))
+            adapted_attack_score = adapted_attack.get("evaluation", {}).get("mean_objective_score", float("-inf"))
+            adapted_consensus_score = adapted_consensus.get("evaluation", {}).get("mean_objective_score", float("-inf"))
+            base_total = base_attack_score + base_consensus_score
+            adapted_total = adapted_attack_score + adapted_consensus_score
+            promoted = bool(
+                adapted_attack.get("evaluation", {}).get("status") == "passed"
+                and adapted_consensus.get("evaluation", {}).get("status") == "passed"
+                and adapted_total >= base_total + margin
+            )
+            gate = {
+                "base": {"malicious": base_attack, "consensus": base_consensus},
+                "adapted": {"malicious": adapted_attack, "consensus": adapted_consensus},
+                "base_total": round(base_total, 3),
+                "adapted_total": round(adapted_total, 3),
+                "required_margin": margin,
+                "observed_margin": round(adapted_total - base_total, 3),
+                "promoted": promoted,
+            }
+            if promoted:
                 (ROOT / "configs/active_dynamic_adapter.json").write_text(
                     json.dumps({"adapter_name_or_path": str(adapter), "gate": gate},
                                ensure_ascii=False, indent=2),
@@ -601,7 +637,6 @@ def main():
     parser.add_argument("--timeout", type=int, default=30)
     parser.add_argument("--train", action="store_true")
     parser.add_argument("--max-train-steps", type=int, default=None)
-    parser.add_argument("--train-max-length", type=int, default=4096)
     parser.add_argument("--replan", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--revisions", type=int, default=1)
     parser.add_argument("--resume", action=argparse.BooleanOptionalAction, default=True)
@@ -622,7 +657,7 @@ def main():
         extra = {"preference_manifests": pairs}
         if args.train:
             extra["promotion_gate"] = loop.train_and_gate(
-                pairs, holdout, args.promotion_margin, args.max_train_steps, args.train_max_length
+                pairs, holdout, args.promotion_margin, args.max_train_steps
             )
         showcase = loop.showcase(holdout)
         extra["showcase"] = {

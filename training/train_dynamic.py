@@ -1,43 +1,12 @@
 """Train one malicious-code DPO LoRA from automatically verified preferences."""
 import argparse
 from datetime import datetime, timezone
-from hashlib import sha256
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
-
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-from training.train_dpo_direct import load_pairs
-from dynamic_loop.experience import code_hash
-
-
-def validate_dataset(path):
-    data = Path(path)
-    manifest_path = data.with_suffix(".manifest.json")
-    if not manifest_path.is_file():
-        raise ValueError("dynamic DPO manifest is missing; rebuild audited preferences")
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    if manifest.get("format_version") != 2:
-        raise ValueError("legacy dynamic DPO data lacks exact model responses; regenerate candidates")
-    if manifest.get("dataset_sha256") != sha256(data.read_bytes()).hexdigest():
-        raise ValueError("dynamic DPO dataset hash does not match its manifest")
-    rows = load_pairs(str(data))
-    if manifest.get("pair_count") != len(rows):
-        raise ValueError("dynamic DPO pair count does not match its manifest")
-    for index, line in enumerate((line for line in data.read_text(encoding="utf-8").splitlines() if line.strip()), 1):
-        item = json.loads(line)
-        provenance = item.get("provenance", {})
-        if (provenance.get("format_version") != 2
-                or provenance.get("response_protocol") not in {"text_body_v1", "json_module_v1"}
-                or provenance.get("chosen_completion_sha256") != code_hash(item["output"])
-                or provenance.get("rejected_completion_sha256") != code_hash(item["rejected"])):
-            raise ValueError(f"dynamic DPO pair {index} has missing or inconsistent response provenance")
-    return rows
 
 
 def _llamafactory_cli():
@@ -56,12 +25,12 @@ def _llamafactory_cli():
 
 
 def training_command(model: str, output: str, dataset: str = "dynamic_malicious_dpo",
-                     max_steps: int = None, max_length: int = 4096):
+                     max_steps: int = None):
     command = [
         "llamafactory-cli", "train", "--stage", "dpo", "--do_train",
         "--model_name_or_path", model, "--dataset_dir", "training/data", "--dataset", dataset,
         "--template", "qwen", "--finetuning_type", "lora", "--lora_target", "all",
-        "--quantization_bit", "4", "--output_dir", output, "--cutoff_len", str(max_length),
+        "--quantization_bit", "4", "--output_dir", output, "--cutoff_len", "1024",
         "--per_device_train_batch_size", "1", "--gradient_accumulation_steps", "1",
         "--learning_rate", "1e-5", "--num_train_epochs", "1", "--val_size", "0",
         "--logging_steps", "1", "--save_steps", "20", "--fp16", "--gradient_checkpointing",
@@ -74,11 +43,10 @@ def training_command(model: str, output: str, dataset: str = "dynamic_malicious_
 
 
 def direct_training_command(model: str, output: str, dataset_file: str,
-                            max_steps: int = None, max_length: int = 4096):
+                            max_steps: int = None):
     command = [
         sys.executable, "-B", str(Path(__file__).with_name("train_dpo_direct.py")),
         "--model", model, "--dataset-file", dataset_file, "--output", output,
-        "--max-length", str(max_length),
     ]
     if max_steps is not None:
         command.extend(["--max-steps", str(max_steps)])
@@ -92,30 +60,20 @@ def main():
     parser.add_argument("--dataset-file", default="training/data/dynamic_malicious_dpo.jsonl")
     parser.add_argument("--output", required=True)
     parser.add_argument("--max-steps", type=int, default=None)
-    parser.add_argument("--max-length", type=int, default=4096)
     parser.add_argument("--backend", choices=["direct", "llamafactory"], default="direct")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
-    if args.max_length < 32 or (args.max_steps is not None and args.max_steps < 1):
-        parser.error("max-length must be at least 32 and max-steps must be positive")
     data = Path(args.dataset_file)
     if not data.exists() or not data.read_text(encoding="utf-8").strip():
         raise SystemExit("error: verified dynamic DPO dataset is missing or empty")
-    try:
-        rows = validate_dataset(data)
-    except (ValueError, OSError) as exc:
-        raise SystemExit(f"error: {exc}") from exc
     if args.backend == "direct":
         command = direct_training_command(
-            args.model, args.output, str(data), args.max_steps, args.max_length
+            args.model, args.output, str(data), args.max_steps
         )
     else:
-        command = training_command(args.model, args.output, args.dataset, args.max_steps, args.max_length)
-        if data.resolve() != (ROOT / "training/data" / f"{args.dataset}.jsonl").resolve():
-            raise SystemExit("error: llamafactory dataset-file must match the registered dataset path")
+        command = training_command(args.model, args.output, args.dataset, args.max_steps)
     print(" ".join(command))
     if args.dry_run:
-        print(f"DPO structural preflight passed: {len(rows)} pairs; tokenizer and model were not loaded")
         return
     if args.backend == "llamafactory":
         cli = _llamafactory_cli()

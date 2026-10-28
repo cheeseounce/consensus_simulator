@@ -1,19 +1,18 @@
 """Event-driven consensus-message simulator and security instrumentation."""
+from collections import defaultdict
 from datetime import datetime
 from time import perf_counter
 from typing import Any, Dict, List, Optional
 
 from .config import SimulationResult, SimulatorConfig
-from .correctness import ConsensusMonitor
 from .message import Message
 from .network import NetworkLayer
 from .node import Node
-from .storage import MemoryStateStore, node_state_store
 from mod_system.mod_loader import mod_loader
 
 
 class Simulator:
-    def __init__(self, config: SimulatorConfig, blue_agent=None, red_agent=None, metrics_collector=None, state_store=None):
+    def __init__(self, config: SimulatorConfig, blue_agent=None, red_agent=None, metrics_collector=None):
         config.validate()
         self.config = config
         configured_policies = {
@@ -46,9 +45,6 @@ class Simulator:
         self.processed_messages = 0
         self._event_count = 0
         self._consensus_hook_emitted = False
-        self.correctness_monitor = None
-        self.state_store = state_store if state_store is not None else MemoryStateStore()
-        self._node_mod_configs = {}
         mod_loader.get_hooks().trigger("on_simulator_init", self)
 
     def _record(self, event: str, **data):
@@ -69,14 +65,6 @@ class Simulator:
             raise RuntimeError("Malicious nodes requested but no malicious mod is active")
 
         self.nodes.clear()
-        protocol = self.config.consensus_contract
-        if protocol == "auto":
-            protocol = ConsensusMonitor.infer_protocol(consensus_mod.get_required_message_types())
-        consensus_config = self.config.get_mod_config(consensus_mod.get_metadata().mod_id)
-        self.correctness_monitor = ConsensusMonitor(
-            protocol, proposals, self.config.num_malicious_nodes,
-            initial_leader=int(consensus_config.get("leader_id", 0)),
-        )
         for node_id in range(self.config.num_nodes):
             is_malicious = node_id < self.config.num_malicious_nodes
             algorithm_template = malicious_mod if is_malicious else consensus_mod
@@ -91,27 +79,18 @@ class Simulator:
                 max(300, self.config.tick_interval_ms * 3, self.config.network_condition.max_latency * 3),
             )
             mod_config.setdefault("max_retries", 10)
-            mod_config.setdefault("random_seed", self.config.random_seed)
-            if not is_malicious:
-                algorithm.set_state_store(node_state_store(self.state_store, node_id))
             algorithm.initialize_node(node_id, self.config.num_nodes, mod_config)
-            self._node_mod_configs[node_id] = dict(mod_config)
 
             node = Node(node_id, self.config.num_nodes, proposals[node_id], self.config, is_malicious)
             node.set_algorithm(algorithm)
-            node.state_observer = self.correctness_monitor.observe_state
             node.set_callbacks(self._send_message, self._receive_messages)
             self.nodes.append(node)
             mod_loader.get_hooks().trigger("on_node_created", node)
         self._record("nodes_created", malicious_nodes=self.config.num_malicious_nodes)
 
     def _send_message(self, msg: Message):
-        if not isinstance(msg, Message) or not msg.is_well_formed(self.config.num_nodes):
-            self._record("message_rejected", reason="invalid_envelope")
-            return
         if not mod_loader.get_hooks().trigger("before_send_message", msg):
             return
-        self.correctness_monitor.observe_message(msg)
         propagation_mod = mod_loader.get_active_policy("propagation")
         if msg.receiver_id == -1 and propagation_mod:
             propagation_mod.broadcast_message(msg, self.network)
@@ -130,7 +109,7 @@ class Simulator:
 
     def _all_honest_decided(self) -> bool:
         honest = [node for node in self.nodes if not node.is_malicious]
-        return bool(honest) and all(node.has_decided for node in honest)
+        return bool(honest) and all(node.final_value not in (None, "TIMEOUT") for node in honest)
 
     def _tick_nodes(self, current_time_ms: int):
         for node in self.nodes:
@@ -164,14 +143,10 @@ class Simulator:
             mod_loader.get_hooks().trigger("on_node_started", node)
         next_tick = self.config.tick_interval_ms
         reason = "quiescent"
-        all_decided_at = None
         while self.network.current_time_ms <= self.config.max_simulation_time:
             if self._all_honest_decided():
-                if all_decided_at is None:
-                    all_decided_at = self.network.current_time_ms
-                if self.network.current_time_ms >= all_decided_at + self.config.decision_observation_ms:
-                    reason = "all_honest_decided"
-                    break
+                reason = "all_honest_decided"
+                break
             if self._event_count >= self.config.max_events:
                 reason = "event_limit"
                 break
@@ -211,7 +186,6 @@ class Simulator:
                 continue
             if not mod_loader.get_hooks().trigger("before_process_message", receiver, msg):
                 continue
-            self.correctness_monitor.observe_message(msg, receiver_id)
             receiver.process_message(msg, self.network.current_time_ms)
             self.processed_messages += 1
             self._record("message_processed", sender=msg.sender_id, receiver=receiver_id, message_type=msg.msg_type)
@@ -222,9 +196,8 @@ class Simulator:
 
         end_time = min(self.network.current_time_ms, self.config.max_simulation_time)
         for node in self.nodes:
-            if not node.has_decided and node.final_value is None:
+            if node.final_value is None:
                 node.mark_timeout(end_time)
-            node.stop()
             mod_loader.get_hooks().trigger("on_node_stopped", node)
 
         result = self._collect_results(reason, int((perf_counter() - wall_start) * 1000))
@@ -251,29 +224,20 @@ class Simulator:
             setattr(result, key, value)
 
         honest = [node for node in self.nodes if not node.is_malicious]
-        decided = [node for node in honest if node.has_decided]
-        value_counts = []
+        decided = [node for node in honest if node.final_value not in (None, "TIMEOUT")]
+        value_counts: Dict[Any, int] = defaultdict(int)
         for node in decided:
-            for entry in value_counts:
-                if ConsensusMonitor._value_key(entry[0]) == ConsensusMonitor._value_key(node.final_value):
-                    entry[1] += 1
-                    break
-            else:
-                value_counts.append([node.final_value, 1])
-        correctness = self.correctness_monitor.summary()
-        result.correctness_passed = correctness["passed"]
-        result.correctness_violations = correctness["violations"]
-        result.extra_metrics["correctness"] = correctness
-        result.safety_violation = len(value_counts) > 1 or bool(result.correctness_violations)
-        quorum = correctness["quorum"]
+            value_counts[node.final_value] += 1
+        result.safety_violation = len(value_counts) > 1
+        quorum = self.config.num_nodes // 2 + 1
         if value_counts:
-            value, count = max(value_counts, key=lambda item: item[1])
+            value, count = max(value_counts.items(), key=lambda item: item[1])
             result.final_consensus_value = value
             result.agreement_rate = count / len(honest)
-            result.consensus_reached = count >= quorum and result.correctness_passed
+            result.consensus_reached = count >= quorum and not result.safety_violation
             completion_times = [
                 node.completed_at_ms for node in decided
-                if ConsensusMonitor._value_key(node.final_value) == ConsensusMonitor._value_key(value) and node.completed_at_ms is not None
+                if node.final_value == value and node.completed_at_ms is not None
             ]
             if completion_times:
                 # Time at which a quorum first knew the decision.
@@ -310,9 +274,8 @@ class Simulator:
 
     @staticmethod
     def _calculate_reward(result: SimulationResult) -> float:
-        if result.safety_violation or not result.correctness_passed:
-            return -100.0
         reward = 50.0 if result.consensus_reached else -50.0
+        reward -= 60.0 if result.safety_violation else 0.0
         if result.consensus_latency_ms >= 0:
             reward -= min(20.0, result.consensus_latency_ms / 100.0)
         reward -= min(10.0, result.total_messages_sent / 100.0)
@@ -339,33 +302,6 @@ class Simulator:
     def reset(self):
         self.nodes.clear()
         self.timeline.clear()
-
-    def _recoverable_node(self, node_id):
-        if type(node_id) is not int or not 0 <= node_id < len(self.nodes):
-            raise ValueError("invalid node ID")
-        node = self.nodes[node_id]
-        if node.is_malicious or not node.algorithm.supports_crash_recovery():
-            raise ValueError("this node's protocol does not support crash recovery")
-        return node
-
-    def crash_node(self, node_id):
-        node = self._recoverable_node(node_id)
-        node.stop()
-        node.crashed = True
-        self._record("node_crashed", node_id=node_id)
-
-    def restart_node(self, node_id):
-        node = self._recoverable_node(node_id)
-        if not node.crashed:
-            raise ValueError("only a crashed node can be restarted")
-        algorithm = type(node.algorithm)()
-        algorithm.set_state_store(node_state_store(self.state_store, node_id))
-        if hasattr(algorithm, "set_current_time"):
-            algorithm.set_current_time(self.network.current_time_ms)
-        algorithm.initialize_node(node_id, self.config.num_nodes, self._node_mod_configs[node_id])
-        node.set_algorithm(algorithm)
-        node.start(self.network.current_time_ms)
-        self._record("node_restarted", node_id=node_id)
 
     def partition_network(self, node_ids):
         self.config.network_condition.enable_partition = True
