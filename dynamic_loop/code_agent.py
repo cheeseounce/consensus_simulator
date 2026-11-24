@@ -471,6 +471,8 @@ __BODY__
         }
         self.records.append(record)
         text_protocol = callable(getattr(self.client, "complete_text", None))
+        training_system = system
+        training_response = None
         try:
             if text_protocol:
                 system_prompt = (
@@ -493,6 +495,10 @@ __BODY__
                 code = self._assemble_module(candidate_id, body)
                 record["output"] = {"rationale": rationale, "code": code}
                 prompt_value = user_prompt
+                training_system = system_prompt
+                training_response = (
+                    f"RATIONALE: {rationale}\n\n```python\n{body.strip()}\n```\n"
+                )
             else:
                 payload = self.client.complete_json(system, json.dumps(request, ensure_ascii=False))
                 record["output"] = deepcopy(payload)
@@ -506,12 +512,18 @@ __BODY__
                 prompt_value = request
             code = normalize_mod_id(code, candidate_id)
             validate_mod_code(code, self.mod_type, candidate_id)
+            if training_response is None:
+                training_response = json.dumps(
+                    {"rationale": rationale, "code": code}, ensure_ascii=False
+                )
             record.update(validated=True, normalized_code=code, prompt=prompt_value)
             if callable(getattr(self.client, "record_validation", None)):
                 record["client_call_id"] = self.client.record_validation("dynamic_code_agent", True)
             return {
                 "candidate_id": candidate_id, "goal": goal, "rationale": rationale,
                 "code": code, "request": prompt_value,
+                "training_system": training_system,
+                "training_response": training_response,
             }
         except Exception as exc:
             record["error"] = str(exc)

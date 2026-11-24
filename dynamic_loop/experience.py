@@ -9,6 +9,13 @@ def code_hash(code: str) -> str:
     return sha256(code.encode("utf-8")).hexdigest()
 
 
+def training_response(candidate: Dict[str, Any]):
+    response = candidate.get("training_response")
+    if not isinstance(response, str) and candidate.get("mod_type") is None:
+        response = candidate.get("code")
+    return response if isinstance(response, str) and response.strip() else None
+
+
 def verified(candidate: Dict[str, Any], minimum_runs: int = 3) -> bool:
     evaluation = candidate.get("evaluation", {})
     runs = evaluation.get("runs", [])
@@ -46,9 +53,14 @@ def build_preferences(candidates: Iterable[Dict[str, Any]], margin: float = 2.0,
         rejected_score = rejected["evaluation"]["mean_objective_score"]
         if chosen_score - rejected_score < margin or code_hash(chosen["code"]) == code_hash(rejected["code"]):
             continue
+        chosen_response = training_response(chosen)
+        rejected_response = training_response(rejected)
+        if chosen_response is None or rejected_response is None:
+            continue
         pairs.append({
+            "system": chosen.get("training_system", ""),
             "instruction": chosen["training_prompt"], "input": "",
-            "output": chosen["code"], "rejected": rejected["code"], "history": [],
+            "output": chosen_response, "rejected": rejected_response, "history": [],
             "provenance": {
                 "prompt_id": prompt_id, "chosen_id": chosen["candidate_id"],
                 "rejected_id": rejected["candidate_id"], "chosen_score": chosen_score,
@@ -72,6 +84,7 @@ def build_fallback_pairs(candidates: Iterable[Dict[str, Any]], margin: float = 2
         candidate for candidate in candidates
         if candidate.get("code")
         and isinstance(candidate.get("evaluation", {}).get("mean_objective_score"), (int, float))
+        and training_response(candidate) is not None
     ]
     if len(items) < 2:
         return []
@@ -84,10 +97,11 @@ def build_fallback_pairs(candidates: Iterable[Dict[str, Any]], margin: float = 2
     if code_hash(chosen["code"]) == code_hash(rejected["code"]):
         return []
     return [{
+        "system": chosen.get("training_system", ""),
         "instruction": chosen.get("training_prompt", "Improve the executable Mod."),
         "input": "",
-        "output": chosen["code"],
-        "rejected": rejected["code"],
+        "output": training_response(chosen),
+        "rejected": training_response(rejected),
         "history": [],
         "provenance": {
             "fallback": True,

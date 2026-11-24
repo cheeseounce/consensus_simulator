@@ -17,6 +17,10 @@ from mod_system.mod_loader import mod_loader
 from security.blue_agent import BlueDefenseAgent
 
 
+FIXED_ATTACK_GOAL = "disrupt consensus availability with a new message-level mechanism"
+LEGACY_ATTACK_MODS = {"dos_attack", "dyn_attack_baseline"}
+
+
 class GeneratedCodeController:
     """Prevents the legacy attack-chain controller from altering generated code behavior."""
     pass
@@ -46,9 +50,11 @@ def _run_pair(seed: int, consensus_mod: str, malicious_mod: str, goal: str, prof
     base_sim.setup_nodes(proposals)
     baseline = base_sim.run()
     config = scenario(seed, consensus_mod=consensus_mod, malicious_mod=malicious_mod)
-    config.attack_goal = goal
+    fixed_opponent = malicious_mod in LEGACY_ATTACK_MODS
+    config.attack_goal = FIXED_ATTACK_GOAL if fixed_opponent else goal
     blue = BlueDefenseAgent(profile, malicious_node_ids={0})
-    sim = Simulator(config, blue_agent=blue, red_agent=GeneratedCodeController())
+    red_agent = None if fixed_opponent else GeneratedCodeController()
+    sim = Simulator(config, blue_agent=blue, red_agent=red_agent)
     sim.setup_nodes(proposals)
     result = sim.run()
     latency_delta = (

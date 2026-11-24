@@ -237,6 +237,8 @@ class CoevolutionLoop:
                     "static_validated": True,
                     "prompt_id": sha256(prompt_text.encode("utf-8")).hexdigest()[:16],
                     "training_prompt": prompt_text,
+                    "training_system": proposal.get("training_system", ""),
+                    "training_response": proposal.get("training_response"),
                 })
                 candidate_dir = self.output / "candidates" / mod_type / candidate_id
                 candidate_dir.mkdir(parents=True, exist_ok=True)
@@ -281,6 +283,8 @@ class CoevolutionLoop:
                             "static_validated": True,
                             "prompt_id": sha256(fix_prompt_text.encode("utf-8")).hexdigest()[:16],
                             "training_prompt": fix_prompt_text,
+                            "training_system": fix.get("training_system", ""),
+                            "training_response": fix.get("training_response"),
                         })
                         fix_dir = self.output / "candidates" / mod_type / fix_id
                         fix_dir.mkdir(parents=True, exist_ok=True)
@@ -340,6 +344,8 @@ class CoevolutionLoop:
                     "static_validated": True,
                     "prompt_id": sha256(prompt_text.encode("utf-8")).hexdigest()[:16],
                     "training_prompt": prompt_text,
+                    "training_system": proposal.get("training_system", ""),
+                    "training_response": proposal.get("training_response"),
                 })
                 candidate_dir = self.output / "candidates" / mod_type / candidate_id
                 candidate_dir.mkdir(parents=True, exist_ok=True)

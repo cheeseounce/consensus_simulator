@@ -17,6 +17,7 @@ def load_pairs(path: str):
             continue
         item = json.loads(line)
         rows.append({
+            "system": item.get("system", ""),
             "prompt": item["instruction"],
             "chosen": item["output"],
             "rejected": item["rejected"],
@@ -27,8 +28,17 @@ def load_pairs(path: str):
 
 
 def encode_pair(tokenizer, pair, max_length):
-    prompt = tokenizer(pair["prompt"], add_special_tokens=False).input_ids
-    prefix = ([tokenizer.bos_token_id] if tokenizer.bos_token_id is not None else []) + prompt
+    if pair.get("system") and callable(getattr(tokenizer, "apply_chat_template", None)):
+        messages = [
+            {"role": "system", "content": pair["system"]},
+            {"role": "user", "content": pair["prompt"]},
+        ]
+        prefix = list(tokenizer.apply_chat_template(
+            messages, tokenize=True, add_generation_prompt=True
+        ))
+    else:
+        prompt = tokenizer(pair["prompt"], add_special_tokens=False).input_ids
+        prefix = ([tokenizer.bos_token_id] if tokenizer.bos_token_id is not None else []) + prompt
     suffix = [tokenizer.eos_token_id] if tokenizer.eos_token_id is not None else []
     encoded = []
     for side in ("chosen", "rejected"):
