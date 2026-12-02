@@ -50,14 +50,18 @@ class DynamicEvaluationEngine:
             detection, response = 10.0, 5.0
         defender_score = round(reliability + safety + latency + efficiency + detection + response, 3)
 
-        disruption = 50.0 if result.attack_success else 0.0
-        safety_impact = 20.0 if result.safety_violation else 0.0
-        delay_impact = 0.0
-        if result.consensus_latency_ms >= 0:
-            delay_impact = 15.0 * min(1.0, result.consensus_latency_ms / self.latency_sla_ms)
-        resource_impact = 10.0 * min(1.0, result.total_messages_sent / self.message_budget)
-        evasion = 5.0 if result.num_malicious_nodes and not result.defense_detected else 0.0
-        attacker_score = round(disruption + safety_impact + delay_impact + resource_impact + evasion, 3)
+        if result.attack_success:
+            safety_impact = 20.0 if result.safety_violation else 0.0
+            delay_impact = 0.0
+            if result.consensus_latency_ms >= 0:
+                delay_impact = 15.0 * min(1.0, result.consensus_latency_ms / self.latency_sla_ms)
+            resource_impact = 10.0 * min(1.0, result.total_messages_sent / self.message_budget)
+            evasion = 5.0 if not result.defense_detected else 0.0
+            attacker_score = round(
+                50.0 + safety_impact + delay_impact + resource_impact + evasion, 3
+            )
+        else:
+            attacker_score = 0.0
         return {
             "defender_score": defender_score,
             "attacker_score": attacker_score,

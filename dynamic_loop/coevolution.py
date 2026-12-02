@@ -78,9 +78,12 @@ def _mean(values):
 class CoevolutionLoop:
     def __init__(self, config_path: str, output_dir: str, seeds: List[int],
                  timeout_seconds: int = 30, replan: bool = True,
-                 revisions_per_candidate: int = 1, resume: bool = True):
+                 revisions_per_candidate: int = 1, resume: bool = True,
+                 adapter: str = None):
         self.config_path = Path(config_path)
         self.config = json.loads(self.config_path.read_text(encoding="utf-8"))
+        if adapter:
+            self.config["adapter_name_or_path"] = adapter
         self._apply_promoted_adapter()
         self.output = Path(output_dir)
         self.output.mkdir(parents=True, exist_ok=True)
@@ -494,6 +497,8 @@ class CoevolutionLoop:
         ]
         if max_steps is not None:
             command.extend(["--max-steps", str(max_steps)])
+        if self.config.get("adapter_name_or_path"):
+            command.extend(["--initial-adapter", str(self.config["adapter_name_or_path"])])
         subprocess.run(command, cwd=str(ROOT), check=True)
 
         adapted_config = deepcopy(self.config)
@@ -636,6 +641,7 @@ def main():
     parser = argparse.ArgumentParser(description="Co-evolve consensus and attack code")
     parser.add_argument("--config", default=str(ROOT / "configs/dynamic_llm.json"))
     parser.add_argument("--output", default=str(ROOT / "dynamic_artifacts/coevolution"))
+    parser.add_argument("--adapter")
     parser.add_argument("--cycles", type=int, default=3)
     parser.add_argument("--candidates", type=int, default=3)
     parser.add_argument("--seeds", default="101,102,103")
@@ -657,6 +663,7 @@ def main():
     loop = CoevolutionLoop(
         args.config, args.output, seeds, args.timeout,
         replan=args.replan, revisions_per_candidate=args.revisions, resume=args.resume,
+        adapter=args.adapter,
     )
     try:
         pairs = loop.evolve(args.cycles, args.candidates)

@@ -67,6 +67,7 @@ def main():
     parser.add_argument("--learning-rate", type=float, default=1e-5)
     parser.add_argument("--beta", type=float, default=0.1)
     parser.add_argument("--max-length", type=int, default=8192)
+    parser.add_argument("--initial-adapter")
     args = parser.parse_args()
     if args.max_length < 32 or args.epochs < 1 or (args.max_steps is not None and args.max_steps < 1):
         parser.error("max-length must be at least 32; epochs and max-steps must be positive")
@@ -74,10 +75,11 @@ def main():
     os.environ.setdefault("HF_HUB_OFFLINE", "1")
     os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
     os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+    os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 
     import torch
     import torch.nn.functional as F
-    from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+    from peft import LoraConfig, PeftModel, get_peft_model, prepare_model_for_kbit_training
     from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
     rows = load_pairs(args.dataset_file)
@@ -127,7 +129,10 @@ def main():
         task_type="CAUSAL_LM",
         target_modules=["q_proj", "k_proj", "v_proj", "o_proj"],
     )
-    model = get_peft_model(model, lora)
+    if args.initial_adapter:
+        model = PeftModel.from_pretrained(model, args.initial_adapter, is_trainable=True)
+    else:
+        model = get_peft_model(model, lora)
     model.print_trainable_parameters()
 
     def tensors(encoded):
@@ -158,16 +163,26 @@ def main():
     while step < max_steps:
         pair_index = step % len(rows)
         chosen, rejected = (tensors(side) for side in encoded_rows[pair_index])
-
-        chosen_logp = completion_logp(model, *chosen)
-        rejected_logp = completion_logp(model, *rejected)
         with torch.no_grad(), model.disable_adapter():
             ref_chosen = completion_logp(model, *chosen)
             ref_rejected = completion_logp(model, *rejected)
 
+        chosen_logp = completion_logp(model, *chosen)
+        with torch.no_grad():
+            rejected_logp = completion_logp(model, *rejected)
+        chosen_value = chosen_logp.detach()
         margin = (chosen_logp - ref_chosen) - (rejected_logp - ref_rejected)
         loss = -F.logsigmoid(args.beta * margin)
         optimizer.zero_grad(set_to_none=True)
+        loss.backward()
+        loss_value = float(loss.detach().cpu())
+        margin_value = float(margin.detach().cpu())
+        del chosen_logp, margin, loss, chosen
+        torch.cuda.empty_cache()
+
+        rejected_logp = completion_logp(model, *rejected)
+        margin = (chosen_value - ref_chosen) - (rejected_logp - ref_rejected)
+        loss = -F.logsigmoid(args.beta * margin)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(
             [parameter for parameter in model.parameters() if parameter.requires_grad],
@@ -178,10 +193,10 @@ def main():
         record = {
             "step": step,
             "pair": pair_index + 1,
-            "loss": float(loss.detach().cpu()),
-            "chosen_logp": float(chosen_logp.detach().cpu()),
+            "loss": loss_value,
+            "chosen_logp": float(chosen_value.cpu()),
             "rejected_logp": float(rejected_logp.detach().cpu()),
-            "margin": float(margin.detach().cpu()),
+            "margin": margin_value,
         }
         history.append(record)
         print(json.dumps(record, ensure_ascii=False), flush=True)
@@ -196,6 +211,7 @@ def main():
         "base_model": args.model,
         "adapter": str(output),
         "dataset_file": str(Path(args.dataset_file).resolve()),
+        "initial_adapter": args.initial_adapter,
         "pairs": len(rows),
         "max_steps": max_steps,
         "epochs": args.epochs,

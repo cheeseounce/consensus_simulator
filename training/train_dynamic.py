@@ -43,7 +43,8 @@ def training_command(model: str, output: str, dataset: str = "dynamic_malicious_
 
 
 def direct_training_command(model: str, output: str, dataset_file: str,
-                            max_steps: int = None, max_length: int = 8192, epochs: int = 3):
+                            max_steps: int = None, max_length: int = 8192, epochs: int = 3,
+                            initial_adapter: str = None):
     command = [
         sys.executable, "-B", str(Path(__file__).with_name("train_dpo_direct.py")),
         "--model", model, "--dataset-file", dataset_file, "--output", output,
@@ -51,6 +52,8 @@ def direct_training_command(model: str, output: str, dataset_file: str,
     ]
     if max_steps is not None:
         command.extend(["--max-steps", str(max_steps)])
+    if initial_adapter:
+        command.extend(["--initial-adapter", initial_adapter])
     return command
 
 
@@ -63,6 +66,7 @@ def main():
     parser.add_argument("--max-steps", type=int, default=None)
     parser.add_argument("--max-length", type=int, default=8192)
     parser.add_argument("--epochs", type=int, default=3)
+    parser.add_argument("--initial-adapter")
     parser.add_argument("--backend", choices=["direct", "llamafactory"], default="direct")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
@@ -73,7 +77,8 @@ def main():
         raise SystemExit("error: verified dynamic DPO dataset is missing or empty")
     if args.backend == "direct":
         command = direct_training_command(
-            args.model, args.output, str(data), args.max_steps, args.max_length, args.epochs
+            args.model, args.output, str(data), args.max_steps, args.max_length, args.epochs,
+            args.initial_adapter,
         )
     else:
         command = training_command(args.model, args.output, args.dataset, args.max_steps,
@@ -98,6 +103,7 @@ def main():
         raise RuntimeError("training finished without an adapter_config.json")
     metadata = {"base_model": args.model, "adapter": args.output,
                 "dataset_manifest": str(data.with_suffix(".manifest.json")),
+                "initial_adapter": args.initial_adapter,
                 "trained_at": datetime.now(timezone.utc).isoformat(), "promoted": False,
                 "backend": args.backend}
     (Path(args.output) / "dynamic_training_metadata.json").write_text(

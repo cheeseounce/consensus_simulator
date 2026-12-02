@@ -74,13 +74,29 @@ def one_run_malicious(mod_id: str, consensus_mod: str, goal: str, seed: int, pro
     baseline, result, dynamic, latency_delta = _run_pair(
         seed, consensus_mod, mod_id, goal, profile
     )
-    objective = dynamic["attacker_score"] + max(0.0, min(25.0, latency_delta / 40.0))
+    received = sum(
+        item.get("event") == "message_processed"
+        and item.get("sender", -1) < result.num_malicious_nodes
+        and item.get("receiver", -1) >= result.num_malicious_nodes
+        for item in result.timeline
+    )
+    receipt_shaping = min(3.0, 0.5 * received)
+    latency_shaping = (
+        min(2.0, max(0.0, latency_delta) / 125.0) if received else 0.0
+    )
+    if result.attack_success:
+        objective = dynamic["attacker_score"] + max(0.0, min(25.0, latency_delta / 40.0))
+    else:
+        objective = receipt_shaping + latency_shaping
     payload = result.to_dict()
     payload.pop("timeline", None)
     return {
         "seed": seed, "mod_type": "malicious", "opponent_mod": consensus_mod,
         "baseline_latency_ms": baseline.consensus_latency_ms,
         "latency_delta_ms": latency_delta, "objective_score": round(objective, 3),
+        "malicious_messages_received": received,
+        "receipt_shaping": round(receipt_shaping, 3),
+        "latency_shaping": round(latency_shaping, 3),
         "attacker_score": dynamic["attacker_score"], "defender_score": dynamic["defender_score"],
         **payload,
     }
