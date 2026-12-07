@@ -64,7 +64,7 @@ def run_local(rounds: int, llm_config=None, repository=None, output=None, seed=4
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", choices=["local", "dynamic", "generate", "evaluate", "preferences", "train"])
+    parser.add_argument("stage", choices=["local", "dynamic", "grpo", "generate", "evaluate", "preferences", "train"])
     parser.add_argument("--rounds", type=int, default=6)
     parser.add_argument("--llm", action="store_true", help="Use the real local LLaMA-Factory model in every game round")
     parser.add_argument("--llm-config", default=str(ROOT / "configs/local_llm.json"))
@@ -90,6 +90,12 @@ def main():
         "evaluate": [sys.executable, str(ROOT / "evaluation/evaluator.py"), *rest],
         "preferences": [sys.executable, str(ROOT / "training/generate_preference_dataset.py"), *rest],
         "train": [sys.executable, str(ROOT / "training/train.py"), *rest],
+        "grpo": [
+            sys.executable, "-B", str(ROOT / "training/train_grpo_online.py"),
+            *(["--output", args.output] if args.output else []),
+            *(["--seed", str(args.seed)] if any(a == "--seed" or a.startswith("--seed=") for a in sys.argv[2:]) else []),
+            *rest,
+        ],
         "dynamic": [sys.executable, str(ROOT / (
                         "dynamic_loop/orchestrator.py" if args.attack_only
                         else "dynamic_loop/coevolution.py"

@@ -166,6 +166,60 @@ class DynamicLoopTests(unittest.TestCase):
             'mod_id="dyn_attack_x"', 'mod_id="dyn_attack_smoke"'
         )))
 
+    def test_code_agent_handles_indented_step_body_and_stdlib_imports(self):
+        raw = (
+            "RATIONALE: Increment ballots reactively with random jitter.\n\n"
+            "```python\n"
+            "    state = self.nodes[node_id]\n"
+            "    if msg is not None and msg.msg_type == 'PAXOS_PREPARE':\n"
+            "        jitter = random.randint(1, 3)\n"
+            "        num = msg.get_extra('proposal_num', 0) + jitter\n"
+            "        self.send_message(MessageFactory.create('PAXOS_PREPARE', node_id, -1, proposal_num=num))\n"
+            "```\n"
+        )
+        rationale, body = DynamicCodeAgent._extract_code(raw)
+        self.assertIn("Increment ballots reactively", rationale)
+        self.assertTrue(body.startswith("state = self.nodes[node_id]"))
+
+        agent = DynamicCodeAgent(FakeClient([]), mod_type="malicious")
+        code = agent._assemble_module("dyn_attack_indent_ok", body)
+        validate_mod_code(code, "malicious", "dyn_attack_indent_ok")
+        self.assertIn("import random", code)
+        self.assertIn("import math", code)
+        self.assertIn("import collections", code)
+
+        # Also handle an accidental `def step(...)` wrapper
+        wrapped = "def step(self, node_id, msg, value, current_time_ms):\n    pass\n"
+        wrapped_code = agent._assemble_module("dyn_attack_wrapped_ok", wrapped)
+        validate_mod_code(wrapped_code, "malicious", "dyn_attack_wrapped_ok")
+
+        # Handle allowlisted import preceding an indented `def step(...)` wrapper
+        import_wrapped = (
+            "import random\n\n"
+            "# comment\n"
+            "    def step(self, node_id, msg, value, current_time_ms):\n"
+            "        state = self.nodes[node_id]\n"
+            "        _ = random.randint(1, 2)\n"
+        )
+        import_wrapped_code = agent._assemble_module("dyn_attack_imp_wrapped", import_wrapped)
+        validate_mod_code(import_wrapped_code, "malicious", "dyn_attack_imp_wrapped")
+
+        # Banned import before `def step(...)` must still be rejected by validator
+        banned_wrapped = "import heapq\n    def step(self, node_id, msg, value, current_time_ms):\n        pass\n"
+        banned_code = agent._assemble_module("dyn_attack_banned", banned_wrapped)
+        with self.assertRaisesRegex(ValueError, "import is not allowlisted: heapq"):
+            validate_mod_code(banned_code, "malicious", "dyn_attack_banned")
+
+        # Comment-only body must fail cleanly instead of producing invalid syntax
+        with self.assertRaisesRegex(ValueError, "no executable statements"):
+            agent._assemble_module("dyn_attack_empty", "# only a comment\n")
+
+        # Body using pre-bound `state` directly must assemble and validate
+        prebound_body = "if msg is None:\n    state['sent'] += 1\n"
+        prebound_code = agent._assemble_module("dyn_attack_prebound", prebound_body)
+        validate_mod_code(prebound_code, "malicious", "dyn_attack_prebound")
+        self.assertIn("state = self.nodes[node_id]", prebound_code)
+
 
 if __name__ == "__main__":
     unittest.main()

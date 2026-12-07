@@ -3,6 +3,7 @@ from copy import deepcopy
 import json
 from pathlib import Path
 import re
+import textwrap
 from typing import Any, Dict
 
 from llm_generator.validator import normalize_mod_id, validate_mod_code
@@ -143,21 +144,35 @@ class DynamicCodeAgent:
             raise ValueError(f"{label} must start with {self.id_prefix} and contain only identifier characters")
 
     @staticmethod
-    def _extract_code(text: str):
+    def _normalize_code_block(raw_code: str) -> str:
+        lines = raw_code.replace("\r\n", "\n").replace("\r", "\n").expandtabs(4).splitlines()
+        while lines and not lines[0].strip():
+            lines.pop(0)
+        while lines and not lines[-1].strip():
+            lines.pop()
+        return textwrap.dedent("\n".join(lines))
+
+    @classmethod
+    def _extract_code(cls, text: str):
         fence = re.search(r"```(?:python|py)?\s*\n(.*?)```", text, re.DOTALL | re.IGNORECASE)
         if fence:
-            code = fence.group(1).strip()
+            code = cls._normalize_code_block(fence.group(1))
             prefix = text[:fence.start()]
         else:
             match = re.search(r"(?m)^(from |import |class |@)", text)
             if not match:
                 raise ValueError("response does not contain a Python code block")
-            code = text[match.start():].strip()
+            code = cls._normalize_code_block(text[match.start():])
             prefix = text[:match.start()]
-        rationale = " ".join(
-            line.strip() for line in prefix.splitlines()
-            if line.strip() and not line.strip().upper().startswith("RATIONALE")
-        )
+        rationale_lines = []
+        for line in prefix.splitlines():
+            stripped = line.strip()
+            if not stripped:
+                continue
+            cleaned = re.sub(r"^RATIONALE\s*:\s*", "", stripped, flags=re.IGNORECASE).strip()
+            if cleaned:
+                rationale_lines.append(cleaned)
+        rationale = " ".join(rationale_lines)
         return (rationale[:800] or "LLM-generated executable Mod."), code
 
     def _render_user_prompt(self, request: Dict[str, Any]) -> str:
@@ -332,11 +347,35 @@ class DynamicCodeAgent:
         return "\n".join(lines)
 
     def _assemble_module(self, candidate_id: str, body: str) -> str:
+        normalized_body = self._normalize_code_block(body)
+        body_lines = normalized_body.splitlines()
+        def_step_idx = next(
+            (i for i, line in enumerate(body_lines)
+             if re.match(r"^\s*def\s+step\s*\([^)]*\)\s*:\s*$", line)),
+            None,
+        )
+        if def_step_idx is not None:
+            leading = [
+                line.strip() for line in body_lines[:def_step_idx]
+                if line.strip() and not line.lstrip().startswith("#")
+            ]
+            if all(re.match(r"^(?:import\s+|from\s+\S+\s+import\s+)", line) for line in leading):
+                inner = self._normalize_code_block("\n".join(body_lines[def_step_idx + 1:]))
+                normalized_body = "\n".join(leading + ([inner] if inner else []))
+        has_executable = any(
+            line.strip() and not line.lstrip().startswith("#")
+            for line in normalized_body.splitlines()
+        )
+        if not has_executable:
+            raise ValueError("generated step body contains no executable statements")
         indented = "\n".join(
-            ("        " + line) if line.strip() else "" for line in body.strip().splitlines()
+            ("        " + line) if line.strip() else "" for line in normalized_body.splitlines()
         )
         if self.mod_type == "malicious":
-            template = '''from typing import Any, Dict
+            template = '''import collections
+import math
+import random
+from typing import Any, Dict
 
 from core.message import Message, MessageFactory
 from mod_system.mod_api import MaliciousModAPI, ModMetadata
@@ -379,13 +418,17 @@ class GeneratedAttack(MaliciousModAPI):
         self.step(node_id, None, None, current_time_ms)
 
     def step(self, node_id, msg, value, current_time_ms):
+        state = self.nodes[node_id]
 __BODY__
 
     def is_active(self, node_id):
         return bool(self.nodes.get(node_id, {}).get("active", True))
 '''
         else:
-            template = '''from typing import Any, Dict, List
+            template = '''import collections
+import math
+import random
+from typing import Any, Dict, List
 
 from core.message import Message, MessageFactory
 from mod_system.mod_api import ConsensusModAPI, ModMetadata
@@ -443,6 +486,7 @@ class GeneratedConsensus(ConsensusModAPI):
         self.step(node_id, None, None, current_time_ms)
 
     def step(self, node_id, msg, value, current_time_ms):
+        state = self.nodes[node_id]
 __BODY__
 
     def is_consensus_reached(self, node_id):
